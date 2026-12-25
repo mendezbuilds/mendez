@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import MediaGalleryClient from "@/components/MediaGalleryClient";
 import { getMediaAssets } from "@/lib/supabase";
@@ -34,6 +35,11 @@ export default async function MediaPage() {
             Curated photography, playable videos (MP4/WebM &amp; embeds), architectural
             studies, appearances, and selected publications.
           </p>
+          <div style={{ marginTop: "1.75rem" }}>
+            <Link href="/learn" className="btn-outline">
+              Courses &amp; Build Tutorials (/learn) →
+            </Link>
+          </div>
         </div>
       </section>
 

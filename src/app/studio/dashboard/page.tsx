@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import CrestMark from "@/components/CrestMark";
 import {
+  DEFAULT_COURSES,
   DEFAULT_ENQUIRIES,
   DEFAULT_JOURNAL,
   DEFAULT_MEDIA,
@@ -15,9 +16,11 @@ import {
   DEFAULT_VENTURES,
 } from "@/lib/content-defaults";
 import {
+  deleteCourse,
   deleteNowEntry,
   deleteProject,
   deleteTradeLog,
+  getCourses,
   getEnquiries,
   getJournalEntries,
   getMediaAssets,
@@ -30,6 +33,7 @@ import {
   supabase,
   updateEnquiryStatus,
   updateSiteSettings,
+  upsertCourse,
   upsertJournalEntry,
   upsertMediaAsset,
   upsertNowEntry,
@@ -39,6 +43,8 @@ import {
   uploadStorageFile,
 } from "@/lib/supabase";
 import type {
+  Course,
+  CourseLesson,
   Enquiry,
   GitHubRepo,
   HomepageSections,
@@ -62,7 +68,8 @@ type ModuleKey =
   | "now"
   | "homepage"
   | "enquiries"
-  | "settings";
+  | "settings"
+  | "courses";
 
 const MODULES: { key: ModuleKey; label: string; index: string }[] = [
   { key: "overview", label: "Overview", index: "01" },
@@ -71,11 +78,12 @@ const MODULES: { key: ModuleKey; label: string; index: string }[] = [
   { key: "trading", label: "Trading Journal", index: "04" },
   { key: "journal", label: "Journal", index: "05" },
   { key: "media", label: "Media & Video", index: "06" },
-  { key: "about", label: "About", index: "07" },
-  { key: "now", label: "Now", index: "08" },
-  { key: "homepage", label: "Homepage", index: "09" },
-  { key: "enquiries", label: "Enquiries", index: "10" },
-  { key: "settings", label: "Settings", index: "11" },
+  { key: "courses", label: "Learn & Courses", index: "07" },
+  { key: "about", label: "About", index: "08" },
+  { key: "now", label: "Now", index: "09" },
+  { key: "homepage", label: "Homepage", index: "10" },
+  { key: "enquiries", label: "Enquiries", index: "11" },
+  { key: "settings", label: "Settings", index: "12" },
 ];
 
 export default function StudioDashboardPage() {
@@ -92,7 +100,25 @@ export default function StudioDashboardPage() {
   const [enquiries, setEnquiries] = useState<Enquiry[]>(DEFAULT_ENQUIRIES);
   const [settings, setSettings] = useState<SiteSettings>(DEFAULT_SETTINGS);
   const [trades, setTrades] = useState<TradeLog[]>(DEFAULT_TRADES);
+  const [courses, setCourses] = useState<Course[]>(DEFAULT_COURSES);
   const [ghRepos, setGhRepos] = useState<GitHubRepo[]>([]);
+
+  // Courses & lessons states
+  const [newCTitle, setNewCTitle] = useState("");
+  const [newCCat, setNewCCat] = useState("Full-Stack");
+  const [newCLevel, setNewCLevel] = useState<Course["level"]>("All Levels");
+  const [newCSummary, setNewCSummary] = useState("");
+  const [newCCover, setNewCCover] = useState("");
+  const [cCoverUploading, setCCoverUploading] = useState(false);
+  const [expandedCourseSlug, setExpandedCourseSlug] = useState<string | null>(null);
+  const [lModule, setLModule] = useState("Module 01 · Foundations");
+  const [lTitle, setLTitle] = useState("");
+  const [lDuration, setLDuration] = useState("");
+  const [lVideoUrl, setLVideoUrl] = useState("");
+  const [lNotes, setLNotes] = useState("");
+  const [lResUrl, setLResUrl] = useState("");
+  const [lResLabel, setLResLabel] = useState("");
+  const [lUploading, setLUploading] = useState(false);
   const [ghLoading, setGhLoading] = useState(false);
 
   // Trade logger states
@@ -142,7 +168,7 @@ export default function StudioDashboardPage() {
   };
 
   const loadAll = useCallback(async () => {
-    const [v, p, j, m, n, e, s, t] = await Promise.all([
+    const [v, p, j, m, n, e, s, t, c] = await Promise.all([
       getVentures(true),
       getProjects(),
       getJournalEntries(true),
@@ -151,6 +177,7 @@ export default function StudioDashboardPage() {
       getEnquiries(),
       getSiteSettings(),
       getTradeLogs(true),
+      getCourses(true),
     ]);
     setVentures(v);
     setProjects(p);
@@ -160,6 +187,7 @@ export default function StudioDashboardPage() {
     setEnquiries(e);
     setSettings(s);
     setTrades(t);
+    setCourses(c);
   }, []);
 
   useEffect(() => {
@@ -399,6 +427,7 @@ export default function StudioDashboardPage() {
               <div style={{ display: "flex", flexWrap: "wrap", gap: "0.65rem" }}>
                 <button type="button" onClick={() => setActive("trading")} className="btn-primary">+ Log Trade</button>
                 <button type="button" onClick={() => setActive("journal")} className="btn-outline">+ Write Journal</button>
+                <button type="button" onClick={() => setActive("courses")} className="btn-outline">+ Add Tutorial / Course</button>
                 <button type="button" onClick={() => setActive("media")} className="btn-outline">+ Upload Photo / Video</button>
                 <button type="button" onClick={() => { setActive("projects"); handleSyncGitHub(); }} className="btn-outline">Sync GitHub ↻</button>
                 <Link href="/trading" className="btn-outline">Public /trading ↗</Link>
@@ -1356,6 +1385,361 @@ export default function StudioDashboardPage() {
                     </select>
                   </div>
                 ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* 07 LEARN & COURSES — Modular Courses, Video Uploads, Next/Prev Playlists */}
+        {active === "courses" && (
+          <div>
+            <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "end", gap: "1rem", marginBottom: "2rem" }}>
+              <div>
+                <p className="inst-label" style={{ color: "var(--muted)" }}>Funnel: X Teaser → Full Tutorial (/learn)</p>
+                <h1 className="section-display" style={{ marginTop: "0.5rem" }}>Learn &amp; Courses.</h1>
+              </div>
+              <Link href="/learn" className="btn-outline">View Public /learn ↗</Link>
+            </div>
+
+            {/* Create Course Form */}
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!newCTitle.trim()) return;
+                const slug = newCTitle
+                  .toLowerCase()
+                  .replace(/[^a-z0-9]+/g, "-")
+                  .replace(/^-|-$/g, "");
+                const course: Course = {
+                  slug,
+                  title: newCTitle.trim(),
+                  category: newCCat.trim() || "Full-Stack",
+                  level: newCLevel,
+                  summary: newCSummary.trim() || "Step-by-step build tutorial and modular walkthrough.",
+                  coverUrl: newCCover.trim() || undefined,
+                  lessons: [],
+                  featured: false,
+                  published: true,
+                  createdAt: new Date().toISOString(),
+                };
+                try {
+                  if (isSupabaseConfigured) {
+                    await upsertCourse(course);
+                    await loadAll();
+                    flash(`Created course "${course.title}". Add modules & videos below.`);
+                  } else {
+                    setCourses((prev) => [course, ...prev]);
+                    flash(`Created preview course "${course.title}" locally (connect Supabase to persist).`);
+                  }
+                  setExpandedCourseSlug(course.slug);
+                  setNewCTitle("");
+                  setNewCSummary("");
+                  setNewCCover("");
+                } catch (err) {
+                  flash(err instanceof Error ? err.message : "Failed to save course.");
+                }
+              }}
+              style={{
+                border: "1px solid var(--rule-strong)",
+                padding: "1.5rem",
+                background: "var(--canvas)",
+                display: "flex",
+                flexDirection: "column",
+                gap: "0.95rem",
+                marginBottom: "2.5rem",
+                maxWidth: "760px",
+              }}
+            >
+              <p className="inst-label" style={{ color: "var(--muted)" }}>Create New Course or Build Tutorial</p>
+              <input value={newCTitle} onChange={(e) => setNewCTitle(e.target.value)} placeholder="Course / Tutorial Title (e.g. Building HAFNIR From Scratch)" className="studio-input" required />
+              <div className="grid-2" style={{ gap: "0.9rem" }}>
+                <input value={newCCat} onChange={(e) => setNewCCat(e.target.value)} placeholder="Category (Web3, Full-Stack, AI, Godot, Markets)" className="studio-input" />
+                <select value={newCLevel} onChange={(e) => setNewCLevel(e.target.value as Course["level"])} className="studio-input">
+                  <option value="All Levels">All Levels</option>
+                  <option value="Beginner">Beginner</option>
+                  <option value="Intermediate">Intermediate</option>
+                </select>
+              </div>
+              <textarea value={newCSummary} onChange={(e) => setNewCSummary(e.target.value)} placeholder="What viewers will learn — shown on /learn and inside the X share card preview..." rows={2} className="studio-input" />
+              <input value={newCCover} onChange={(e) => setNewCCover(e.target.value)} placeholder="Cover thumbnail URL (optional, 16:9 recommended)" className="studio-input" />
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "0.75rem", alignItems: "center" }}>
+                <label className="btn-outline" style={{ padding: "0.55rem 0.95rem", cursor: "pointer" }}>
+                  {cCoverUploading ? "Uploading..." : "Upload Cover ↑"}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    style={{ display: "none" }}
+                    onChange={async (e) => {
+                      const f = e.target.files?.[0];
+                      if (!f) return;
+                      setCCoverUploading(true);
+                      try {
+                        if (isSupabaseConfigured) {
+                          setNewCCover(await uploadStorageFile("images", f));
+                          flash(`Uploaded cover ${f.name}.`);
+                        } else {
+                          setNewCCover(URL.createObjectURL(f));
+                          flash(`Loaded local cover preview: ${f.name}.`);
+                        }
+                      } catch (err) {
+                        flash(err instanceof Error ? err.message : "Upload failed.");
+                      } finally {
+                        setCCoverUploading(false);
+                      }
+                    }}
+                  />
+                </label>
+                <button type="submit" className="btn-primary">+ Create Course</button>
+              </div>
+            </form>
+
+            {/* Course List & Module / Lesson Builder */}
+            {courses.length === 0 ? (
+              <p style={{ color: "var(--muted)" }}>
+                No courses created yet. Create your first tutorial above, then attach modules, video uploads, or YouTube/Cloudflare Stream links.
+              </p>
+            ) : (
+              <div style={{ borderTop: "1px solid var(--rule)" }}>
+                {courses.map((course) => {
+                  const isOpen = expandedCourseSlug === course.slug;
+                  const shareUrl = `${typeof window !== "undefined" ? window.location.origin : "https://mendezbuilds.vercel.app"}/learn/${course.slug}`;
+
+                  const saveLessons = async (nextLessons: CourseLesson[], msg: string) => {
+                    const updated: Course = { ...course, lessons: nextLessons };
+                    try {
+                      if (isSupabaseConfigured) {
+                        await upsertCourse(updated);
+                        await loadAll();
+                        flash(msg);
+                      } else {
+                        setCourses((prev) => prev.map((c) => (c.slug === course.slug ? updated : c)));
+                        flash(`${msg} (local preview — connect Supabase to persist)`);
+                      }
+                    } catch (err) {
+                      flash(err instanceof Error ? err.message : "Failed to save lessons.");
+                    }
+                  };
+
+                  return (
+                    <div key={course.slug} style={{ padding: "1.35rem 0", borderBottom: "1px solid var(--rule)" }}>
+                      <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: "1rem" }}>
+                        <div>
+                          <p className="font-display" style={{ fontSize: "1.65rem" }}>{course.title}</p>
+                          <p className="inst-label" style={{ color: "var(--muted)", fontSize: "0.62rem" }}>
+                            {course.category} · {course.level} · {course.lessons.length}{" "}
+                            {course.lessons.length === 1 ? "Lesson" : "Lessons"} ·{" "}
+                            {course.published ? "PUBLISHED" : "DRAFT"}
+                          </p>
+                        </div>
+                        <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>
+                          <button
+                            type="button"
+                            onClick={() => setExpandedCourseSlug(isOpen ? null : course.slug)}
+                            className={isOpen ? "btn-primary" : "btn-outline"}
+                            style={{ padding: "0.45rem 0.85rem" }}
+                          >
+                            {isOpen ? "Close Modules" : "Manage Modules & Videos"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              try {
+                                await navigator.clipboard.writeText(shareUrl);
+                                flash(`Copied X share link: ${shareUrl}`);
+                              } catch {
+                                flash(shareUrl);
+                              }
+                            }}
+                            className="btn-outline"
+                            style={{ padding: "0.45rem 0.85rem" }}
+                          >
+                            Copy X Link
+                          </button>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              const updated = { ...course, published: !course.published };
+                              try {
+                                if (isSupabaseConfigured) {
+                                  await upsertCourse(updated);
+                                  await loadAll();
+                                } else {
+                                  setCourses((prev) => prev.map((c) => (c.slug === course.slug ? updated : c)));
+                                }
+                                flash(`${course.title} → ${updated.published ? "PUBLISHED" : "DRAFT"}.`);
+                              } catch (err) {
+                                flash(err instanceof Error ? err.message : "Update failed.");
+                              }
+                            }}
+                            className="btn-outline"
+                            style={{ padding: "0.45rem 0.85rem" }}
+                          >
+                            {course.published ? "Unpublish" : "Publish"}
+                          </button>
+                          <Link href={`/learn/${course.slug}`} className="btn-outline" style={{ padding: "0.45rem 0.85rem" }}>
+                            Watch ↗
+                          </Link>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              try {
+                                if (isSupabaseConfigured) {
+                                  await deleteCourse(course.slug);
+                                  await loadAll();
+                                } else {
+                                  setCourses((prev) => prev.filter((c) => c.slug !== course.slug));
+                                }
+                                flash(`Deleted ${course.title}.`);
+                              } catch (err) {
+                                flash(err instanceof Error ? err.message : "Delete failed.");
+                              }
+                            }}
+                            className="btn-outline"
+                            style={{ padding: "0.45rem 0.85rem" }}
+                          >
+                            Delete
+                          </button>
+                        </div>
+                      </div>
+
+                      {isOpen && (
+                        <div style={{ marginTop: "1.25rem", padding: "1.25rem", border: "1px solid var(--rule-strong)", background: "var(--canvas)", display: "flex", flexDirection: "column", gap: "1.25rem" }}>
+                          <p className="inst-label" style={{ color: "var(--muted)", fontSize: "0.62rem" }}>
+                            Add Lesson / Module Video
+                          </p>
+                          <div className="grid-3" style={{ gap: "0.8rem" }}>
+                            <input value={lModule} onChange={(e) => setLModule(e.target.value)} placeholder="Module Name (e.g. Module 01 · Setup)" className="studio-input" />
+                            <input value={lTitle} onChange={(e) => setLTitle(e.target.value)} placeholder="Lesson Title *" className="studio-input" />
+                            <input value={lDuration} onChange={(e) => setLDuration(e.target.value)} placeholder="Duration (e.g. 14:20)" className="studio-input" />
+                          </div>
+                          <input value={lVideoUrl} onChange={(e) => setLVideoUrl(e.target.value)} placeholder="Video URL (YouTube, Vimeo, Cloudflare Stream, Loom, or MP4)" className="studio-input" />
+                          <div className="grid-2" style={{ gap: "0.8rem" }}>
+                            <input value={lResUrl} onChange={(e) => setLResUrl(e.target.value)} placeholder="Resource / GitHub URL (optional)" className="studio-input" />
+                            <input value={lResLabel} onChange={(e) => setLResLabel(e.target.value)} placeholder="Button Label (e.g. View Source Code)" className="studio-input" />
+                          </div>
+                          <textarea value={lNotes} onChange={(e) => setLNotes(e.target.value)} placeholder="Written lesson notes, timestamps, or key takeaways..." rows={2} className="studio-input" />
+                          <div style={{ display: "flex", flexWrap: "wrap", gap: "0.7rem", alignItems: "center" }}>
+                            <label className="btn-outline" style={{ padding: "0.5rem 0.9rem", cursor: "pointer" }}>
+                              {lUploading ? "Uploading..." : "Upload Video File ↑"}
+                              <input
+                                type="file"
+                                accept="video/mp4,video/webm,video/quicktime"
+                                style={{ display: "none" }}
+                                onChange={async (e) => {
+                                  const f = e.target.files?.[0];
+                                  if (!f) return;
+                                  setLUploading(true);
+                                  try {
+                                    if (isSupabaseConfigured) {
+                                      setLVideoUrl(await uploadStorageFile("videos", f));
+                                      flash(`Uploaded video ${f.name}.`);
+                                    } else {
+                                      setLVideoUrl(URL.createObjectURL(f));
+                                      flash(`Loaded local video preview: ${f.name}.`);
+                                    }
+                                  } catch (err) {
+                                    flash(err instanceof Error ? err.message : "Upload failed.");
+                                  } finally {
+                                    setLUploading(false);
+                                  }
+                                }}
+                              />
+                            </label>
+                            <button
+                              type="button"
+                              className="btn-primary"
+                              onClick={async () => {
+                                if (!lTitle.trim() || !lVideoUrl.trim()) {
+                                  flash("Enter both a Lesson Title and a Video URL (or upload a video).");
+                                  return;
+                                }
+                                const lesson: CourseLesson = {
+                                  id: `lsn-${Date.now()}`,
+                                  module: lModule.trim() || "Module 01 · Core",
+                                  title: lTitle.trim(),
+                                  duration: lDuration.trim() || undefined,
+                                  videoUrl: lVideoUrl.trim(),
+                                  notes: lNotes.trim() || undefined,
+                                  resourceUrl: lResUrl.trim() || undefined,
+                                  resourceLabel: lResLabel.trim() || undefined,
+                                };
+                                await saveLessons([...course.lessons, lesson], `Added "${lesson.title}" to ${course.title}.`);
+                                setLTitle("");
+                                setLDuration("");
+                                setLVideoUrl("");
+                                setLNotes("");
+                                setLResUrl("");
+                                setLResLabel("");
+                              }}
+                            >
+                              + Add Lesson to Module
+                            </button>
+                          </div>
+
+                          {/* Ordered Lessons List */}
+                          {course.lessons.length > 0 && (
+                            <div style={{ borderTop: "1px solid var(--rule)", paddingTop: "0.9rem" }}>
+                              {course.lessons.map((lsn, idx) => (
+                                <div key={lsn.id} style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: "0.75rem", padding: "0.7rem 0", borderBottom: "1px solid var(--rule)" }}>
+                                  <div>
+                                    <p style={{ fontWeight: 600, fontSize: "0.92rem" }}>
+                                      {String(idx + 1).padStart(2, "0")}. {lsn.title}
+                                      {lsn.duration ? ` (${lsn.duration})` : ""}
+                                    </p>
+                                    <p className="inst-label" style={{ color: "var(--muted)", fontSize: "0.58rem" }}>
+                                      {lsn.module}
+                                    </p>
+                                  </div>
+                                  <div style={{ display: "flex", gap: "0.4rem" }}>
+                                    <button
+                                      type="button"
+                                      disabled={idx === 0}
+                                      onClick={() => {
+                                        const arr = [...course.lessons];
+                                        [arr[idx - 1], arr[idx]] = [arr[idx], arr[idx - 1]];
+                                        saveLessons(arr, "Reordered lessons.");
+                                      }}
+                                      className="btn-outline"
+                                      style={{ padding: "0.3rem 0.6rem", fontSize: "0.62rem" }}
+                                    >
+                                      ↑
+                                    </button>
+                                    <button
+                                      type="button"
+                                      disabled={idx === course.lessons.length - 1}
+                                      onClick={() => {
+                                        const arr = [...course.lessons];
+                                        [arr[idx + 1], arr[idx]] = [arr[idx], arr[idx + 1]];
+                                        saveLessons(arr, "Reordered lessons.");
+                                      }}
+                                      className="btn-outline"
+                                      style={{ padding: "0.3rem 0.6rem", fontSize: "0.62rem" }}
+                                    >
+                                      ↓
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        saveLessons(
+                                          course.lessons.filter((x) => x.id !== lsn.id),
+                                          `Removed "${lsn.title}".`
+                                        )
+                                      }
+                                      className="btn-outline"
+                                      style={{ padding: "0.3rem 0.6rem", fontSize: "0.62rem" }}
+                                    >
+                                      Remove
+                                    </button>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             )}
           </div>

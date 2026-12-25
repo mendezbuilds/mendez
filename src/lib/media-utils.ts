@@ -27,6 +27,20 @@ export function getEmbedUrl(url?: string | null): string | null {
     return `https://player.vimeo.com/video/${vimeoMatch[1]}?title=0&byline=0&portrait=0`;
   }
 
+  // Cloudflare Stream (iframe / watch URL)
+  const cfMatch = trimmed.match(
+    /(?:iframe\.videodelivery\.net|customer-[a-z0-9-]+\.cloudflarestream\.com)\/([A-Za-z0-9]{16,})/i
+  );
+  if (cfMatch?.[1]) {
+    return trimmed.includes("/iframe") ? trimmed : `https://iframe.videodelivery.net/${cfMatch[1]}`;
+  }
+
+  // Loom
+  const loomMatch = trimmed.match(/loom\.com\/(?:share|embed)\/([A-Za-z0-9]+)/i);
+  if (loomMatch?.[1]) {
+    return `https://www.loom.com/embed/${loomMatch[1]}`;
+  }
+
   return null;
 }
 

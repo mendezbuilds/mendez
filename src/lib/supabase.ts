@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import {
+  DEFAULT_COURSES,
   DEFAULT_ENQUIRIES,
   DEFAULT_JOURNAL,
   DEFAULT_MEDIA,
@@ -12,6 +13,8 @@ import {
 } from "./content-defaults";
 import type {
   Contract,
+  Course,
+  CourseLesson,
   Enquiry,
   HomepageSections,
   JournalEntry,
@@ -343,6 +346,69 @@ export async function upsertTradeLog(trade: TradeLog): Promise<void> {
 export async function deleteTradeLog(id: string): Promise<void> {
   const client = requireSupabase();
   const { error } = await client.from("trade_logs").delete().eq("id", id);
+  if (error) throw error;
+}
+
+function mapCourseRow(row: Record<string, unknown>): Course {
+  return {
+    slug: String(row.slug || ""),
+    title: String(row.title || ""),
+    category: String(row.category || "Full-Stack"),
+    level: (row.level as Course["level"]) || "All Levels",
+    summary: String(row.summary || ""),
+    coverUrl: row.cover_url ? String(row.cover_url) : undefined,
+    lessons: Array.isArray(row.lessons) ? (row.lessons as CourseLesson[]) : [],
+    featured: Boolean(row.featured),
+    published: Boolean(row.published),
+    createdAt: String(row.created_at || ""),
+  };
+}
+
+export async function getCourses(includeUnpublished = false): Promise<Course[]> {
+  if (!supabase) return DEFAULT_COURSES;
+  try {
+    let query = supabase
+      .from("courses")
+      .select("*")
+      .order("featured", { ascending: false })
+      .order("created_at", { ascending: false });
+    if (!includeUnpublished) query = query.eq("published", true);
+    const { data, error } = await query;
+    if (error || !data) return DEFAULT_COURSES;
+    return data.map(mapCourseRow);
+  } catch {
+    return DEFAULT_COURSES;
+  }
+}
+
+export async function getCourseBySlug(slug: string): Promise<Course | null> {
+  const list = await getCourses(false);
+  return list.find((c) => c.slug === slug) || null;
+}
+
+export async function upsertCourse(course: Course): Promise<void> {
+  const client = requireSupabase();
+  const { error } = await client.from("courses").upsert(
+    {
+      slug: course.slug,
+      title: course.title,
+      category: course.category,
+      level: course.level,
+      summary: course.summary,
+      cover_url: course.coverUrl || null,
+      lessons: course.lessons,
+      featured: course.featured,
+      published: course.published,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: "slug" }
+  );
+  if (error) throw error;
+}
+
+export async function deleteCourse(slug: string): Promise<void> {
+  const client = requireSupabase();
+  const { error } = await client.from("courses").delete().eq("slug", slug);
   if (error) throw error;
 }
 

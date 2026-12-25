@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { fetchGitHubRepos } from "@/lib/github";
 import { SITE_URL } from "@/lib/site";
-import { getJournalEntries, getProjects, getVentures } from "@/lib/supabase";
+import { getCourses, getJournalEntries, getProjects, getVentures } from "@/lib/supabase";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticRoutes = [
@@ -12,6 +12,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/trading",
     "/journal",
     "/now",
+    "/learn",
     "/media",
     "/contact",
   ].map((path) => ({
@@ -21,12 +22,20 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: path === "" ? 1 : 0.8,
   }));
 
-  const [ventures, journal, projects, ghRepos] = await Promise.all([
+  const [ventures, journal, projects, courses, ghRepos] = await Promise.all([
     getVentures(false),
     getJournalEntries(false),
     getProjects(),
+    getCourses(false),
     fetchGitHubRepos(false),
   ]);
+
+  const courseRoutes = courses.map((c) => ({
+    url: `${SITE_URL}/learn/${c.slug}`,
+    lastModified: new Date(c.createdAt || Date.now()),
+    changeFrequency: "weekly" as const,
+    priority: 0.8,
+  }));
 
   const ventureRoutes = ventures.map((v) => ({
     url: `${SITE_URL}/ventures/${v.slug}`,
@@ -57,5 +66,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.7,
     }));
 
-  return [...staticRoutes, ...ventureRoutes, ...journalRoutes, ...projectRoutes];
+  return [...staticRoutes, ...ventureRoutes, ...journalRoutes, ...courseRoutes, ...projectRoutes];
 }

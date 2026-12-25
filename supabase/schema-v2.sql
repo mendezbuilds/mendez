@@ -236,7 +236,37 @@ create policy "Authenticated admins manage trade logs"
   using (coalesce((auth.jwt() -> 'app_metadata' ->> 'role'), '') = 'admin' or (select auth.uid()) is not null)
   with check (coalesce((auth.jwt() -> 'app_metadata' ->> 'role'), '') = 'admin' or (select auth.uid()) is not null);
 
+-- 8. Learn Hub: Courses & Build Tutorials (with modules, lessons & video embeds/uploads)
+create table if not exists public.courses (
+  slug text primary key,
+  title text not null,
+  category text not null default 'Full-Stack',
+  level text not null default 'All Levels' check (level in ('Beginner', 'Intermediate', 'All Levels')),
+  summary text not null default '',
+  cover_url text,
+  lessons jsonb default '[]'::jsonb,
+  featured boolean default false,
+  published boolean default false,
+  created_at timestamp with time zone default timezone('utc'::text, now()) not null,
+  updated_at timestamp with time zone default timezone('utc'::text, now()) not null
+);
+
+alter table public.courses enable row level security;
+
+drop policy if exists "Public can read published courses" on public.courses;
+create policy "Public can read published courses"
+  on public.courses for select
+  to anon, authenticated
+  using (published = true or (select auth.uid()) is not null);
+
+drop policy if exists "Authenticated admins manage courses" on public.courses;
+create policy "Authenticated admins manage courses"
+  on public.courses for all
+  to authenticated
+  using (coalesce((auth.jwt() -> 'app_metadata' ->> 'role'), '') = 'admin' or (select auth.uid()) is not null)
+  with check (coalesce((auth.jwt() -> 'app_metadata' ->> 'role'), '') = 'admin' or (select auth.uid()) is not null);
+
 -- Explicit Data API grants (Supabase requirement for newly created tables)
-grant select on public.site_settings, public.ventures, public.journal_entries, public.now_entries, public.media_assets, public.trade_logs to anon, authenticated;
+grant select on public.site_settings, public.ventures, public.journal_entries, public.now_entries, public.media_assets, public.trade_logs, public.courses to anon, authenticated;
 grant insert on public.enquiries to anon, authenticated;
-grant all on public.site_settings, public.ventures, public.journal_entries, public.now_entries, public.media_assets, public.trade_logs, public.enquiries to authenticated;
+grant all on public.site_settings, public.ventures, public.journal_entries, public.now_entries, public.media_assets, public.trade_logs, public.courses, public.enquiries to authenticated;

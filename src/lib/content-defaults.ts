@@ -1,4 +1,5 @@
 import {
+  Course,
   Enquiry,
   JournalEntry,
   MediaAsset,
@@ -259,3 +260,6 @@ export const DEFAULT_ENQUIRIES: Enquiry[] = [];
 // Intentionally empty by default so no fake trading performance is ever shown publicly.
 // Log real trades from /studio -> Trading to populate /trading automatically.
 export const DEFAULT_TRADES: TradeLog[] = [];
+
+// Intentionally empty by default — publish real courses & build tutorials in /studio -> Learn & Courses.
+export const DEFAULT_COURSES: Course[] = [];

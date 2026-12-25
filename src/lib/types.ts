@@ -150,3 +150,27 @@ export interface TradeLog {
   tradeDate: string;
   published: boolean;
 }
+
+export interface CourseLesson {
+  id: string;
+  title: string;
+  module: string;
+  duration?: string;
+  videoUrl: string;
+  notes?: string;
+  resourceUrl?: string;
+  resourceLabel?: string;
+}
+
+export interface Course {
+  slug: string;
+  title: string;
+  category: string;
+  level: "Beginner" | "Intermediate" | "All Levels";
+  summary: string;
+  coverUrl?: string;
+  lessons: CourseLesson[];
+  featured: boolean;
+  published: boolean;
+  createdAt: string;
+}
