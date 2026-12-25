@@ -1,7 +1,7 @@
 export const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") || "https://mendezbuilds.com";
+  process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") || "https://mendezbuilds.xyz";
 
-export const FUTURE_DOMAIN = "mendezempire.xyz";
+export const FUTURE_DOMAIN = "mendezbuilds.xyz";
 
 export const GITHUB_USERNAME =
   process.env.GITHUB_USERNAME || "mendezbuilds";
