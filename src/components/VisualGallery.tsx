@@ -96,7 +96,7 @@ export default function VisualGallery({
             <img
               src={current.url}
               alt={current.caption || projectTitle}
-              className="media-plate-img mono-grade"
+              className="media-plate-img"
               style={{
                 width: "100%",
                 height: "100%",
@@ -203,7 +203,6 @@ export default function VisualGallery({
                   <img
                     src={item.url}
                     alt={item.caption || `${projectTitle} visual ${idx + 1}`}
-                    className="mono-grade"
                     style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
                   />
                 )}

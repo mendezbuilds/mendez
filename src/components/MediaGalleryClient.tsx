@@ -148,7 +148,7 @@ export default function MediaGalleryClient({ assets }: { assets: MediaAsset[] })
                       <img
                         src={asset.url}
                         alt={asset.title}
-                        className="media-plate-img mono-grade"
+                        className="media-plate-img"
                         style={{
                           width: "100%",
                           height: "100%",

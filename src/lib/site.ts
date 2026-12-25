@@ -1,5 +1,6 @@
 export const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") || "https://mendezbuilds.xyz";
+  process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ||
+  "https://mendezbuilds.vercel.app";
 
 export const FUTURE_DOMAIN = "mendezbuilds.xyz";
 

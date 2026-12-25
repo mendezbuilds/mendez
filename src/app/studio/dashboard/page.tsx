@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { convertImageToMonochrome } from "@/lib/image-mono";
 import CrestMark from "@/components/CrestMark";
 import {
   DEFAULT_ENQUIRIES,
@@ -108,6 +107,9 @@ export default function StudioDashboardPage() {
   const [tNotes, setTNotes] = useState("");
   const [tChartUrl, setTChartUrl] = useState("");
   const [tUploading, setTUploading] = useState(false);
+  const [editingTradeId, setEditingTradeId] = useState<string | null>(null);
+  const [editTradeNotes, setEditTradeNotes] = useState("");
+  const [editTradeR, setEditTradeR] = useState("");
 
   // Quick add states
   const [newNowTitle, setNewNowTitle] = useState("");
@@ -670,7 +672,19 @@ export default function StudioDashboardPage() {
                 <p className="inst-label" style={{ color: "var(--muted)" }}>Public Ledger (/trading)</p>
                 <h1 className="section-display" style={{ marginTop: "0.5rem" }}>Trading Journal.</h1>
               </div>
-              <Link href="/trading" className="btn-outline">View Public Page ↗</Link>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "0.65rem" }}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNewJCat("Markets");
+                    setActive("journal");
+                  }}
+                  className="btn-outline"
+                >
+                  + Write Market Note
+                </button>
+                <Link href="/trading" className="btn-outline">View Public Page ↗</Link>
+              </div>
             </div>
 
             <form
@@ -762,13 +776,12 @@ export default function StudioDashboardPage() {
                       const isVid = rawFile.type.startsWith("video/");
                       setTUploading(true);
                       try {
-                        const file = isVid ? rawFile : await convertImageToMonochrome(rawFile);
                         if (isSupabaseConfigured) {
-                          setTChartUrl(await uploadStorageFile(isVid ? "videos" : "images", file));
-                          flash(isVid ? `Uploaded video ${rawFile.name}.` : `Converted to B&W & uploaded ${rawFile.name}.`);
+                          setTChartUrl(await uploadStorageFile(isVid ? "videos" : "images", rawFile));
+                          flash(isVid ? `Uploaded video ${rawFile.name}.` : `Uploaded image ${rawFile.name}.`);
                         } else {
-                          setTChartUrl(URL.createObjectURL(file));
-                          flash(isVid ? `Loaded local video preview: ${rawFile.name}.` : `Converted to B&W locally: ${rawFile.name}.`);
+                          setTChartUrl(URL.createObjectURL(rawFile));
+                          flash(isVid ? `Loaded local video preview: ${rawFile.name}.` : `Loaded local image preview: ${rawFile.name}.`);
                         }
                       } catch (err) {
                         flash(err instanceof Error ? err.message : "Upload failed.");
@@ -786,66 +799,142 @@ export default function StudioDashboardPage() {
               <p style={{ color: "var(--muted)" }}>No trades logged yet. Use the form above to add your first BUY or SELL.</p>
             ) : (
               <div style={{ borderTop: "1px solid var(--rule)" }}>
-                {trades.map((tr) => (
-                  <div key={tr.id} style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: "1rem", padding: "1.1rem 0", borderBottom: "1px solid var(--rule)" }}>
-                    <div>
-                      <p style={{ fontWeight: 600 }}>
-                        {tr.direction} {tr.symbol} · Entry {tr.entryPrice}
-                      </p>
-                      <p className="inst-label" style={{ color: "var(--muted)", fontSize: "0.62rem" }}>
-                        {tr.tradeDate} · SL {tr.stopLoss || "—"} · TP {tr.takeProfit || "—"}
-                      </p>
+                {trades.map((tr) => {
+                  const isEditing = editingTradeId === tr.id;
+                  return (
+                    <div key={tr.id} style={{ padding: "1.1rem 0", borderBottom: "1px solid var(--rule)" }}>
+                      <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: "1rem" }}>
+                        <div style={{ minWidth: 0, flex: "1 1 220px" }}>
+                          <p style={{ fontWeight: 600 }}>
+                            {tr.direction} {tr.symbol} · Entry {tr.entryPrice}
+                            {typeof tr.rMultiple === "number" ? ` · ${tr.rMultiple >= 0 ? "+" : ""}${tr.rMultiple}R` : ""}
+                          </p>
+                          <p className="inst-label" style={{ color: "var(--muted)", fontSize: "0.62rem" }}>
+                            {tr.tradeDate} · SL {tr.stopLoss || "—"} · TP {tr.takeProfit || "—"}
+                          </p>
+                          {!isEditing && tr.notes && (
+                            <p style={{ fontSize: "0.86rem", color: "var(--ink-soft)", marginTop: "0.45rem", lineHeight: 1.55 }}>
+                              {tr.notes}
+                            </p>
+                          )}
+                        </div>
+                        <div style={{ display: "flex", flexWrap: "wrap", gap: "0.55rem", alignItems: "center" }}>
+                          <select
+                            value={tr.outcome}
+                            onChange={async (e) => {
+                              const outcome = e.target.value as TradeLog["outcome"];
+                              const updated = { ...tr, outcome };
+                              try {
+                                if (isSupabaseConfigured) {
+                                  await upsertTradeLog(updated);
+                                  await loadAll();
+                                } else {
+                                  setTrades((prev) => prev.map((x) => (x.id === tr.id ? updated : x)));
+                                }
+                                flash(`Updated ${tr.symbol} → ${outcome.toUpperCase()}`);
+                              } catch (err) {
+                                flash(err instanceof Error ? err.message : "Update failed.");
+                              }
+                            }}
+                            className="studio-input"
+                            style={{ width: "135px", padding: "0.45rem 0.65rem" }}
+                          >
+                            <option value="open">OPEN</option>
+                            <option value="tp_hit">TP HIT</option>
+                            <option value="sl_hit">SL HIT</option>
+                            <option value="breakeven">BREAKEVEN</option>
+                            <option value="closed">CLOSED</option>
+                          </select>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (isEditing) {
+                                setEditingTradeId(null);
+                              } else {
+                                setEditingTradeId(tr.id);
+                                setEditTradeNotes(tr.notes || "");
+                                setEditTradeR(tr.rMultiple !== undefined ? String(tr.rMultiple) : "");
+                              }
+                            }}
+                            className="btn-outline"
+                            style={{ padding: "0.45rem 0.85rem" }}
+                          >
+                            {isEditing ? "Cancel" : "Edit Notes"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              try {
+                                if (isSupabaseConfigured) {
+                                  await deleteTradeLog(tr.id);
+                                  await loadAll();
+                                } else {
+                                  setTrades((prev) => prev.filter((x) => x.id !== tr.id));
+                                }
+                                flash(`Removed ${tr.symbol}.`);
+                              } catch (err) {
+                                flash(err instanceof Error ? err.message : "Delete failed.");
+                              }
+                            }}
+                            className="btn-outline"
+                            style={{ padding: "0.45rem 0.85rem" }}
+                          >
+                            Delete
+                          </button>
+                        </div>
+                      </div>
+
+                      {isEditing && (
+                        <div style={{ marginTop: "0.9rem", display: "flex", flexDirection: "column", gap: "0.7rem", maxWidth: "700px" }}>
+                          <textarea
+                            value={editTradeNotes}
+                            onChange={(e) => setEditTradeNotes(e.target.value)}
+                            placeholder="Update trade thesis, confirmation, or post-trade review notes..."
+                            rows={3}
+                            className="studio-input"
+                          />
+                          <div style={{ display: "flex", flexWrap: "wrap", gap: "0.7rem", alignItems: "center" }}>
+                            <input
+                              value={editTradeR}
+                              onChange={(e) => setEditTradeR(e.target.value)}
+                              type="number"
+                              step="0.1"
+                              placeholder="R-Multiple (e.g. 2.5 or -1)"
+                              className="studio-input"
+                              style={{ width: "220px" }}
+                            />
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                const updated: TradeLog = {
+                                  ...tr,
+                                  notes: editTradeNotes.trim(),
+                                  rMultiple: editTradeR.trim() !== "" ? Number(editTradeR) : undefined,
+                                };
+                                try {
+                                  if (isSupabaseConfigured) {
+                                    await upsertTradeLog(updated);
+                                    await loadAll();
+                                    flash(`Saved notes & R-multiple for ${tr.symbol} to Supabase.`);
+                                  } else {
+                                    setTrades((prev) => prev.map((x) => (x.id === tr.id ? updated : x)));
+                                    flash(`Saved notes for ${tr.symbol} locally (connect Supabase to persist).`);
+                                  }
+                                  setEditingTradeId(null);
+                                } catch (err) {
+                                  flash(err instanceof Error ? err.message : "Failed to save trade notes.");
+                                }
+                              }}
+                              className="btn-primary"
+                            >
+                              Save Notes
+                            </button>
+                          </div>
+                        </div>
+                      )}
                     </div>
-                    <div style={{ display: "flex", gap: "0.6rem", alignItems: "center" }}>
-                      <select
-                        value={tr.outcome}
-                        onChange={async (e) => {
-                          const outcome = e.target.value as TradeLog["outcome"];
-                          const updated = { ...tr, outcome };
-                          try {
-                            if (isSupabaseConfigured) {
-                              await upsertTradeLog(updated);
-                              await loadAll();
-                            } else {
-                              setTrades((prev) => prev.map((x) => (x.id === tr.id ? updated : x)));
-                            }
-                            flash(`Updated ${tr.symbol} → ${outcome.toUpperCase()}`);
-                          } catch (err) {
-                            flash(err instanceof Error ? err.message : "Update failed.");
-                          }
-                        }}
-                        className="studio-input"
-                        style={{ width: "135px", padding: "0.45rem 0.65rem" }}
-                      >
-                        <option value="open">OPEN</option>
-                        <option value="tp_hit">TP HIT</option>
-                        <option value="sl_hit">SL HIT</option>
-                        <option value="breakeven">BREAKEVEN</option>
-                        <option value="closed">CLOSED</option>
-                      </select>
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          try {
-                            if (isSupabaseConfigured) {
-                              await deleteTradeLog(tr.id);
-                              await loadAll();
-                            } else {
-                              setTrades((prev) => prev.filter((x) => x.id !== tr.id));
-                            }
-                            flash(`Removed ${tr.symbol}.`);
-                          } catch (err) {
-                            flash(err instanceof Error ? err.message : "Delete failed.");
-                          }
-                        }}
-                        className="btn-outline"
-                        style={{ padding: "0.45rem 0.85rem" }}
-                      >
-                        Delete
-                      </button>
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>
@@ -896,7 +985,36 @@ export default function StudioDashboardPage() {
                     <p className="font-display" style={{ fontSize: "1.55rem" }}>{j.title}</p>
                     <p className="inst-label" style={{ color: "var(--muted)", fontSize: "0.64rem" }}>{j.category} · {j.status}</p>
                   </div>
-                  <Link href={`/journal/${j.slug}`} className="btn-outline" style={{ padding: "0.4rem 0.85rem" }}>Preview</Link>
+                  <div style={{ display: "flex", gap: "0.55rem", flexWrap: "wrap" }}>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const nextStatus: JournalEntry["status"] = j.status === "published" ? "draft" : "published";
+                        const updated: JournalEntry = {
+                          ...j,
+                          status: nextStatus,
+                          publishedAt: j.publishedAt || new Date().toISOString().slice(0, 10),
+                        };
+                        try {
+                          if (isSupabaseConfigured) {
+                            await upsertJournalEntry(updated);
+                            await loadAll();
+                            flash(`${j.title} → ${nextStatus.toUpperCase()}.`);
+                          } else {
+                            setJournal((prev) => prev.map((x) => (x.slug === j.slug ? updated : x)));
+                            flash(`Updated "${j.title}" to ${nextStatus} locally.`);
+                          }
+                        } catch (err) {
+                          flash(err instanceof Error ? err.message : "Status update failed.");
+                        }
+                      }}
+                      className={j.status === "published" ? "btn-outline" : "btn-primary"}
+                      style={{ padding: "0.4rem 0.85rem" }}
+                    >
+                      {j.status === "published" ? "Move to Draft" : "Publish"}
+                    </button>
+                    <Link href={`/journal/${j.slug}`} className="btn-outline" style={{ padding: "0.4rem 0.85rem" }}>Preview</Link>
+                  </div>
                 </div>
               ))}
             </div>
@@ -1007,15 +1125,14 @@ export default function StudioDashboardPage() {
                       }
                       setMediaUploading(true);
                       try {
-                        const file = isVid ? rawFile : await convertImageToMonochrome(rawFile);
                         if (isSupabaseConfigured) {
-                          const url = await uploadStorageFile(isVid ? "videos" : "images", file);
+                          const url = await uploadStorageFile(isVid ? "videos" : "images", rawFile);
                           setNewMediaUrl(url);
-                          flash(isVid ? `Uploaded video ${rawFile.name} to Supabase Storage.` : `Converted to B&W & uploaded ${rawFile.name}.`);
+                          flash(isVid ? `Uploaded video ${rawFile.name} to Supabase Storage.` : `Uploaded image ${rawFile.name} to Supabase Storage.`);
                         } else {
-                          const localUrl = URL.createObjectURL(file);
+                          const localUrl = URL.createObjectURL(rawFile);
                           setNewMediaUrl(localUrl);
-                          flash(isVid ? `Loaded local playable preview for ${rawFile.name}.` : `Auto-converted ${rawFile.name} to B&W preview.`);
+                          flash(isVid ? `Loaded local playable preview for ${rawFile.name}.` : `Loaded local image preview for ${rawFile.name}.`);
                         }
                       } catch (err) {
                         flash(err instanceof Error ? err.message : "Upload failed.");

@@ -112,7 +112,7 @@ export default function WorkArchiveClient({
                 <img
                   src={p.thumbnailUrl || "/images/hafnir-monolith.jpg"}
                   alt={p.title}
-                  className="media-plate-img mono-grade"
+                  className="media-plate-img"
                   style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
                 />
               </div>
@@ -162,7 +162,7 @@ export default function WorkArchiveClient({
                 <img
                   src={`https://opengraph.githubassets.com/1/${encodeURIComponent(githubUsername)}/${encodeURIComponent(repo.name)}`}
                   alt={`${repo.name} visual preview`}
-                  className="media-plate-img mono-grade"
+                  className="media-plate-img"
                   style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
                   loading="lazy"
                 />

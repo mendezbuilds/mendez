@@ -725,15 +725,7 @@ img {
   transform: scale(1.04);
 }
 
-/* Global automatic monochrome treatment for project & media imagery */
-.mono-grade {
-  filter: grayscale(100%) contrast(1.08) brightness(0.97);
-  transition: filter 420ms var(--ease-exec), transform 680ms var(--ease-exec);
-}
-
-.media-plate:hover .mono-grade-peek {
-  filter: grayscale(0%) contrast(1.02);
-}
+/* Images preserve their natural original colors across galleries and previews */
 
 /* ==================== RESPONSIVE LAYOUT UTILITIES ==================== */
 

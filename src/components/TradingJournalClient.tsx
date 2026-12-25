@@ -350,7 +350,7 @@ export default function TradingJournalClient({
               {
                 num: "03",
                 title: "Chart Proof & Recap",
-                desc: "Each execution pairs monochrome chart screenshots and playable recap clips with thesis and post-trade review notes.",
+                desc: "Each execution pairs chart screenshots and playable recap clips with thesis and post-trade review notes.",
               },
             ].map((item) => (
               <div
@@ -540,7 +540,6 @@ export default function TradingJournalClient({
                       <img
                         src={selectedTrade.chartUrl}
                         alt={`${selectedTrade.symbol} chart`}
-                        className="mono-grade"
                         style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
                       />
                     </button>
