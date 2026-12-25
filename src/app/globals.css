@@ -816,6 +816,18 @@ img {
   min-height: 100vh;
 }
 
+.studio-aside {
+  background: var(--obsidian);
+  color: var(--obsidian-ink);
+  padding: 1.75rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 2rem;
+  border-right: 1px solid var(--obsidian-rule);
+  min-width: 0;
+}
+
 .studio-nav {
   margin-top: 1.25rem;
   display: flex;
@@ -823,11 +835,91 @@ img {
   gap: 0.25rem;
 }
 
+.studio-footer-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
 .studio-main {
   background: var(--canvas-pure);
-  padding: clamp(1.5rem, 4vw, 3.5rem);
+  padding: clamp(1.25rem, 4vw, 3.5rem);
   min-width: 0;
-  overflow-x: auto;
+  overflow-x: hidden;
+}
+
+.studio-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid var(--obsidian-rule);
+}
+
+.studio-mobile-actions {
+  display: none;
+  gap: 0.6rem;
+  align-items: center;
+}
+
+@media (max-width: 960px) {
+  .studio-shell {
+    grid-template-columns: 1fr;
+  }
+
+  .studio-aside {
+    position: sticky;
+    top: 0;
+    z-index: 35;
+    padding: 0.9rem 1rem 0.65rem;
+    gap: 0.75rem;
+    border-right: 0;
+    border-bottom: 1px solid var(--obsidian-rule);
+  }
+
+  .studio-top-row {
+    padding-bottom: 0.75rem;
+  }
+
+  .studio-nav {
+    margin-top: 0;
+    flex-direction: row;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 0.25rem;
+    gap: 0.35rem;
+  }
+
+  .studio-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .studio-nav button {
+    white-space: nowrap;
+    flex-shrink: 0;
+    border: 1px solid var(--obsidian-rule) !important;
+    padding: 0.5rem 0.75rem !important;
+    font-size: 0.65rem !important;
+  }
+
+  .studio-footer-actions {
+    display: none;
+  }
+
+  .studio-mobile-actions {
+    display: flex;
+  }
+
+  .studio-main {
+    padding: 1.25rem 1rem 3rem;
+  }
+
+  .studio-main .grid-2,
+  .studio-main .grid-3 {
+    grid-template-columns: 1fr;
+  }
 }
 
 .flagship-grid {

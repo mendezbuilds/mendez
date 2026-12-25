@@ -237,6 +237,9 @@ function extractImagesFromMarkdown(
 }
 
 function extractReadableSummary(md: string): string[] {
+  if (/this is a \[next\.js\]\([^)]+\) project bootstrapped/i.test(md)) {
+    return [];
+  }
   const withoutCode = md.replace(/```[\s\S]*?```/g, "");
   const withoutHtml = withoutCode.replace(/<[^>]+>/g, "");
   return withoutHtml
@@ -249,7 +252,8 @@ function extractReadableSummary(md: string): string[] {
         !l.startsWith("[![") &&
         !l.startsWith("#") &&
         !l.startsWith("|") &&
-        !/^this is a \[next\.js\]/i.test(l)
+        !l.startsWith("-") &&
+        !/next\.js documentation|deploy on vercel|create-next-app|getting started/i.test(l)
     )
     .map((l) =>
       l

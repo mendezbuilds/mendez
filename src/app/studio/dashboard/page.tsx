@@ -233,41 +233,38 @@ export default function StudioDashboardPage() {
 
   return (
     <div className="studio-shell">
-      {/* Obsidian Sidebar */}
-      <aside
-        style={{
-          background: "var(--obsidian)",
-          color: "var(--obsidian-ink)",
-          padding: "1.75rem 1.25rem",
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "space-between",
-          gap: "2rem",
-          borderRight: "1px solid var(--obsidian-rule)",
-        }}
-      >
-        <div>
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "0.75rem",
-              paddingBottom: "1.25rem",
-              borderBottom: "1px solid var(--obsidian-rule)",
-            }}
-          >
-            <CrestMark size={26} />
-            <div>
-              <p style={{ fontSize: "0.78rem", fontWeight: 700, letterSpacing: "0.22em" }}>
-                MENDEZ
-              </p>
-              <p className="inst-label" style={{ color: "var(--obsidian-muted)", fontSize: "0.6rem" }}>
-                /studio CMS
-              </p>
+      {/* Obsidian Sidebar (Desktop) / Compact Sticky Top Bar (Mobile) */}
+      <aside className="studio-aside">
+        <div style={{ minWidth: 0 }}>
+          <div className="studio-top-row">
+            <div style={{ display: "flex", alignItems: "center", gap: "0.7rem" }}>
+              <CrestMark size={24} />
+              <div>
+                <p style={{ fontSize: "0.76rem", fontWeight: 700, letterSpacing: "0.22em" }}>
+                  MENDEZ
+                </p>
+                <p className="inst-label" style={{ color: "var(--obsidian-muted)", fontSize: "0.58rem" }}>
+                  /studio CMS
+                </p>
+              </div>
+            </div>
+
+            <div className="studio-mobile-actions">
+              <Link href="/" className="btn-obs-outline" style={{ padding: "0.4rem 0.65rem", fontSize: "0.6rem" }}>
+                Site
+              </Link>
+              <button
+                type="button"
+                onClick={handleSignOut}
+                className="inst-label"
+                style={{ background: "none", border: "1px solid var(--obsidian-rule)", color: "var(--obsidian-muted)", cursor: "pointer", padding: "0.4rem 0.65rem", fontSize: "0.6rem" }}
+              >
+                Exit
+              </button>
             </div>
           </div>
 
-          <nav className="studio-nav">
+          <nav className="studio-nav" aria-label="Studio modules">
             {MODULES.map((m) => {
               const on = active === m.key;
               return (
@@ -296,7 +293,7 @@ export default function StudioDashboardPage() {
           </nav>
         </div>
 
-        <div style={{ display: "flex", flexDirection: "column", gap: "0.65rem" }}>
+        <div className="studio-footer-actions">
           <Link href="/" className="btn-obs-outline" style={{ padding: "0.65rem" }}>
             ← View Live Site
           </Link>

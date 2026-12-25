@@ -76,14 +76,15 @@ export const DEFAULT_VENTURES: Venture[] = [
     slug: "hafnir",
     name: "HAFNIR",
     category: "Flagship Division",
-    summary: "Priority venture inside the Mendez Empire ecosystem.",
+    summary:
+      "Multi-chain Web3 platform (Solana & EVM) with Meteora dynamic bonding-curve tooling, charting, authentication, and Postgres/Drizzle infrastructure.",
     description:
       "[Editable Venture Copy] — Replace this summary in /studio → Ventures with verified HAFNIR positioning, product details, and official links. No metrics or operational claims have been fabricated.",
     status: "active",
     featured: true,
     isFlagship: true,
     coverUrl: "/images/hafnir-monolith.jpg",
-    externalUrl: "",
+    externalUrl: "https://hafnir.vercel.app",
     links: [],
     published: true,
   },
