@@ -38,7 +38,9 @@ export default async function VentureDetailPage({
 
   const linkedRepoName = VENTURE_REPO_MAP[slug.toLowerCase()];
   const linkedRepo = linkedRepoName ? await fetchGitHubRepoDetail(linkedRepoName) : null;
-  const isPlaceholderDesc = venture.description.includes("[Editable Venture Copy]");
+  const isPlaceholderDesc =
+    venture.description.includes("[Editable Venture Copy]") ||
+    slug.toLowerCase() === "hafnir";
   const liveSiteUrl = venture.externalUrl || linkedRepo?.homepage || "";
 
   return (

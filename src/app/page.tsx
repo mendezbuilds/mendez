@@ -99,8 +99,8 @@ export default async function HomePage() {
                 <strong style={{ color: "var(--ink)", fontWeight: 600 }}>
                   {BRAND.ecosystem}
                 </strong>{" "}
-                — spanning real ventures like HAFNIR, production software, AI, Web3,
-                financial markets, media, and ongoing experiments.
+                — uniting real ventures like HAFNIR, live synced software, AI, Web3,
+                financial markets research, modular build tutorials, and media.
               </p>
               <div
                 className="hero-step-4"
@@ -185,6 +185,7 @@ export default async function HomePage() {
             "AI & AUTOMATION",
             "WEB3 & DEFI",
             "FINANCIAL MARKETS",
+            "BUILD TUTORIALS",
             "BRAND PARTNERSHIPS",
             "HAFNIR",
             "GODOT & INTERACTIVE",
@@ -193,6 +194,7 @@ export default async function HomePage() {
             "AI & AUTOMATION",
             "WEB3 & DEFI",
             "FINANCIAL MARKETS",
+            "BUILD TUTORIALS",
             "BRAND PARTNERSHIPS",
             "HAFNIR",
             "GODOT & INTERACTIVE",
@@ -692,41 +694,89 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* Public Trading Ledger Preview Band */}
+      {/* Public Trading Desk & Learn Hub Dual Preview Band */}
       <section className="band-obsidian" style={{ padding: "clamp(4.5rem, 8vw, 7rem) 0" }}>
         <div className="shell">
           <Reveal>
             <div
+              className="grid-2"
               style={{
-                display: "flex",
-                flexWrap: "wrap",
-                alignItems: "flex-end",
-                justifyContent: "space-between",
-                gap: "2rem",
+                borderTop: "1px solid var(--obsidian-rule)",
+                borderLeft: "1px solid var(--obsidian-rule)",
+                gap: 0,
               }}
             >
-              <div style={{ maxWidth: "620px" }}>
-                <p className="inst-label" style={{ color: "var(--obsidian-muted)" }}>
-                  06 / Live Market Accountability
-                </p>
-                <h2 className="section-display" style={{ marginTop: "0.75rem" }}>
-                  Public Trading<br />Journal.
-                </h2>
-                <p
-                  style={{
-                    marginTop: "1.1rem",
-                    color: "var(--obsidian-muted)",
-                    lineHeight: 1.7,
-                  }}
-                >
-                  Transparent documentation of market research, strategies, entries, SL, TP,
-                  real outcomes, chart screenshots, and recap clips — published openly to
-                  build a verifiable public trading record over time.
-                </p>
+              <div
+                style={{
+                  padding: "clamp(2rem, 4vw, 3rem)",
+                  borderRight: "1px solid var(--obsidian-rule)",
+                  borderBottom: "1px solid var(--obsidian-rule)",
+                  display: "flex",
+                  flexDirection: "column",
+                  justifyContent: "space-between",
+                  gap: "2rem",
+                }}
+              >
+                <div>
+                  <p className="inst-label" style={{ color: "var(--obsidian-muted)" }}>
+                    06A / Markets &amp; Accountability
+                  </p>
+                  <h2 className="section-display" style={{ marginTop: "0.75rem" }}>
+                    Trading<br />Desk.
+                  </h2>
+                  <p
+                    style={{
+                      marginTop: "1rem",
+                      color: "var(--obsidian-muted)",
+                      lineHeight: 1.7,
+                      fontSize: "0.95rem",
+                    }}
+                  >
+                    Market research, strategy frameworks, entries, SL, TP, real outcomes,
+                    chart screenshots, and recap clips — building a verifiable public
+                    trading record over time.
+                  </p>
+                </div>
+                <Link href="/trading" className="btn-obs-primary" style={{ width: "fit-content" }}>
+                  Open Trading Desk →
+                </Link>
               </div>
-              <Link href="/trading" className="btn-obs-primary">
-                Open Trading Ledger →
-              </Link>
+
+              <div
+                style={{
+                  padding: "clamp(2rem, 4vw, 3rem)",
+                  borderRight: "1px solid var(--obsidian-rule)",
+                  borderBottom: "1px solid var(--obsidian-rule)",
+                  display: "flex",
+                  flexDirection: "column",
+                  justifyContent: "space-between",
+                  gap: "2rem",
+                }}
+              >
+                <div>
+                  <p className="inst-label" style={{ color: "var(--obsidian-muted)" }}>
+                    06B / Courses &amp; Build Tutorials
+                  </p>
+                  <h2 className="section-display" style={{ marginTop: "0.75rem" }}>
+                    Learn<br />Hub.
+                  </h2>
+                  <p
+                    style={{
+                      marginTop: "1rem",
+                      color: "var(--obsidian-muted)",
+                      lineHeight: 1.7,
+                      fontSize: "0.95rem",
+                    }}
+                  >
+                    Full-length video walkthroughs and modular courses across Web3,
+                    full-stack software, AI, and Godot — pairing code resources with
+                    step-by-step progression.
+                  </p>
+                </div>
+                <Link href="/learn" className="btn-obs-outline" style={{ width: "fit-content" }}>
+                  Browse Tutorials →
+                </Link>
+              </div>
             </div>
           </Reveal>
         </div>

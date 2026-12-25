@@ -23,7 +23,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   avatarUrl: null,
   siteTagline: "A mind for ideas. An instinct for building.",
   siteDescription:
-    "Personal brand platform and holding ecosystem for Mendez — entrepreneurship, technology, AI, Web3, markets, media, and Mendez Empire.",
+    "Personal brand platform and holding ecosystem for Mendez — uniting Mendez Empire (HAFNIR, Empire Talent Global, MZ CLUB), live synced software builds, public trading research, modular build tutorials, essays, and media.",
   heroHeadline: "MENDEZ",
   maintenanceMode: false,
   homepageSections: {
@@ -80,7 +80,7 @@ export const DEFAULT_VENTURES: Venture[] = [
     summary:
       "Non-custodial multi-chain Web3 trading, token launchpad, and trader progression ecosystem across Solana and Robinhood Chain (4663).",
     description:
-      "[Editable Venture Copy] — Auto-enriched live from mendezbuilds/hafnir-gate when unedited in /studio.",
+      "HAFNIR Gate is a full-stack, non-custodial multi-chain Web3 trading, token launchpad, and competitive trader ecosystem built for Solana and Robinhood Chain (4663) — bringing spot execution, early-stage Trenches discovery, Meteora Dynamic Bonding Curve launches, on-chain fee reconciliation, Arena progression, and verified-volume referrals into one unified product.",
     status: "active",
     featured: true,
     isFlagship: true,
