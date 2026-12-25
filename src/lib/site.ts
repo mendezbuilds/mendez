@@ -1,6 +1,6 @@
 export const SITE_URL =
   process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ||
-  "https://mendezbuilds.vercel.app";
+  "https://www.mendezbuilds.xyz";
 
 export const FUTURE_DOMAIN = "mendezbuilds.xyz";
 
@@ -24,8 +24,9 @@ export const PRIMARY_NAV = [
   { href: "/ventures", label: "Holdings", index: "02" },
   { href: "/work", label: "Archive", index: "03" },
   { href: "/trading", label: "Trading", index: "04" },
-  { href: "/journal", label: "Journal", index: "05" },
-  { href: "/now", label: "Now", index: "06" },
+  { href: "/learn", label: "Learn", index: "05" },
+  { href: "/journal", label: "Journal", index: "06" },
+  { href: "/now", label: "Now", index: "07" },
 ] as const;
 
 export const FULL_INDEX_NAV = [
