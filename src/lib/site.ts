@@ -16,7 +16,7 @@ export const BRAND = {
   timezone: "Africa/Lagos",
   tagline: "A mind for ideas. An instinct for building.",
   description:
-    "Personal brand platform and holding ecosystem for Mendez — uniting Mendez Empire (HAFNIR, Empire Talent Global, MZ CLUB), live synced software builds, public trading research, modular build tutorials, essays, and media.",
+    "A mind for ideas. An instinct for building. Ventures, software, markets, tutorials, and Mendez Empire.",
 };
 
 export const PRIMARY_NAV = [

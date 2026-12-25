@@ -23,7 +23,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   avatarUrl: null,
   siteTagline: "A mind for ideas. An instinct for building.",
   siteDescription:
-    "Personal brand platform and holding ecosystem for Mendez — uniting Mendez Empire (HAFNIR, Empire Talent Global, MZ CLUB), live synced software builds, public trading research, modular build tutorials, essays, and media.",
+    "A mind for ideas. An instinct for building. Ventures, software, markets, tutorials, and Mendez Empire.",
   heroHeadline: "MENDEZ",
   maintenanceMode: false,
   homepageSections: {
