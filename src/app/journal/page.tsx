@@ -33,7 +33,7 @@ export default async function JournalPage() {
             }}
           >
             Thoughts, opinions, research, Web3 insights, markets, entrepreneurship, and
-            lessons published from <code>/studio</code>.
+            lessons worth putting in writing.
           </p>
         </div>
       </section>

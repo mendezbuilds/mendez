@@ -95,12 +95,12 @@ export default async function HomePage() {
                   lineHeight: 1.65,
                 }}
               >
-                An independent principal operating across ventures, software, AI, Web3,
-                financial markets, media, and the growing ecosystem of{" "}
+                An independent founder and builder operating{" "}
                 <strong style={{ color: "var(--ink)", fontWeight: 600 }}>
                   {BRAND.ecosystem}
-                </strong>
-                .
+                </strong>{" "}
+                — spanning real ventures like HAFNIR, production software, AI, Web3,
+                financial markets, media, and ongoing experiments.
               </p>
               <div
                 className="hero-step-4"
@@ -167,8 +167,8 @@ export default async function HomePage() {
                   }}
                   className="inst-label"
                 >
-                  <span>{BRAND.name} Tower Study</span>
-                  <span style={{ color: "var(--obsidian-muted)" }}>6.52° N · 3.38° E</span>
+                  <span>{BRAND.location} · Live Record</span>
+                  <span style={{ color: "var(--obsidian-muted)" }}>{ghRepos.length} Synced Builds</span>
                 </div>
               </div>
             </HeroParallax>
@@ -719,9 +719,9 @@ export default async function HomePage() {
                     lineHeight: 1.7,
                   }}
                 >
-                  Transparent documentation of buys, sells, entry levels, SL, TP, whether
-                  each trade hit target or stop, chart screenshots, and recap videos —
-                  logged directly from <code>/studio</code>.
+                  Transparent documentation of market research, strategies, entries, SL, TP,
+                  real outcomes, chart screenshots, and recap clips — published openly to
+                  build a verifiable public trading record over time.
                 </p>
               </div>
               <Link href="/trading" className="btn-obs-primary">
@@ -748,7 +748,7 @@ export default async function HomePage() {
               >
                 <div>
                   <p className="inst-label" style={{ color: "var(--muted)" }}>
-                    06 / Beyond the Office
+                    07 / Beyond the Office
                   </p>
                   <h2 className="section-display" style={{ marginTop: "0.75rem" }}>
                     Private Life<br />&amp; Pursuits.
@@ -898,7 +898,7 @@ export default async function HomePage() {
               >
                 <div>
                   <p className="inst-label" style={{ color: "var(--muted)" }}>
-                    06 / Publications
+                    08 / Publications
                   </p>
                   <h2 className="section-display" style={{ marginTop: "0.75rem" }}>
                     Journal.
@@ -970,7 +970,7 @@ export default async function HomePage() {
         <div className="shell">
           <Reveal>
             <p className="inst-label" style={{ color: "var(--obsidian-muted)" }}>
-              07 / Direct Desk
+              09 / Direct Desk
             </p>
             <h2
               className="hero-wordmark"

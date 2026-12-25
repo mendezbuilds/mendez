@@ -72,7 +72,7 @@ export default function MediaGalleryClient({ assets }: { assets: MediaAsset[] })
         >
           <p className="inst-label">No entries in this category yet</p>
           <p style={{ fontSize: "0.9rem", marginTop: "0.5rem" }}>
-            Upload photography or playable videos from <code>/studio → Media</code>.
+            Photography, films, and visual records appear here as they are published.
           </p>
         </div>
       ) : (

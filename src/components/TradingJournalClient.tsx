@@ -144,7 +144,7 @@ export default function TradingJournalClient({
             <span>DESK: PUBLIC LEDGER</span>
           </span>
           <span style={{ color: "var(--obsidian-muted)" }}>METHOD: R-MULTIPLE</span>
-          <span style={{ color: "var(--obsidian-muted)" }}>VERIFICATION: /STUDIO</span>
+          <span style={{ color: "var(--obsidian-muted)" }}>RECORD: UNFILTERED</span>
         </div>
         <span style={{ color: "var(--obsidian-muted)" }}>{clock}</span>
       </div>
@@ -350,7 +350,7 @@ export default function TradingJournalClient({
               {
                 num: "03",
                 title: "Chart Proof & Recap",
-                desc: "Each execution supports monochrome chart screenshots and playable video breakdowns logged directly from /studio.",
+                desc: "Each execution pairs monochrome chart screenshots and playable recap clips with thesis and post-trade review notes.",
               },
             ].map((item) => (
               <div
@@ -392,9 +392,9 @@ export default function TradingJournalClient({
                 Zero Fabricated History
               </p>
               <p style={{ fontSize: "0.88rem", color: "var(--muted)", marginTop: "0.3rem" }}>
-                This desk intentionally launches clean with zero fake wins. Log your first
-                real BUY or SELL in <code>/studio → Trading Journal</code> and both the
-                table and equity curve populate live.
+                This desk launches clean with zero simulated wins or paper metrics. As
+                real BUY and SELL positions are logged, the execution table, cumulative
+                R-curve, and visual chart inspector populate here automatically.
               </p>
             </div>
           </div>

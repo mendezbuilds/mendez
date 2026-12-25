@@ -8,6 +8,7 @@ import { getVentureBySlug } from "@/lib/supabase";
 
 const VENTURE_REPO_MAP: Record<string, string> = {
   hafnir: "hafnir-gate",
+  "empire-talent-global": "empiretalentglb",
 };
 
 export const revalidate = 60;

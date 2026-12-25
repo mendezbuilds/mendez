@@ -77,9 +77,9 @@ export const DEFAULT_VENTURES: Venture[] = [
     name: "HAFNIR",
     category: "Flagship Division",
     summary:
-      "Multi-chain Web3 platform (Solana & EVM) with Meteora dynamic bonding-curve tooling, charting, authentication, and Postgres/Drizzle infrastructure.",
+      "Non-custodial multi-chain Web3 trading, token launchpad, and trader progression ecosystem across Solana and Robinhood Chain (4663).",
     description:
-      "[Editable Venture Copy] — Replace this summary in /studio → Ventures with verified HAFNIR positioning, product details, and official links. No metrics or operational claims have been fabricated.",
+      "[Editable Venture Copy] — Auto-enriched live from mendezbuilds/hafnir-gate when unedited in /studio.",
     status: "active",
     featured: true,
     isFlagship: true,
@@ -92,14 +92,15 @@ export const DEFAULT_VENTURES: Venture[] = [
     slug: "empire-talent-global",
     name: "Empire Talent Global",
     category: "Talent & Growth",
-    summary: "Ecosystem initiative under Mendez Empire.",
+    summary:
+      "Global talent, creator growth, and brand partnership initiative developing inside Mendez Empire.",
     description:
-      "[Editable Venture Copy] — Update details, imagery, status, and external URL inside /studio → Ventures when ready for public launch.",
+      "Empire Talent Global is an initiative inside Mendez Empire focused on connecting creative talent, digital operators, and growth-stage brands. Detailed case profiles, roster guidelines, and partnership tracks are rolling out as the division matures.",
     status: "developing",
     featured: true,
     isFlagship: false,
     coverUrl: "/images/archive-corridor.jpg",
-    externalUrl: "",
+    externalUrl: "https://empiretalentglb.vercel.app",
     links: [],
     published: true,
   },
@@ -107,9 +108,10 @@ export const DEFAULT_VENTURES: Venture[] = [
     slug: "mz-club",
     name: "MZ CLUB",
     category: "Community & Culture",
-    summary: "Private executive community and ecosystem initiative inside Mendez Empire.",
+    summary:
+      "Private circle for builders, founders, traders, and creatives aligned with the Mendez Empire thesis.",
     description:
-      "[Editable Venture Copy] — Reserved dossier slot for MZ CLUB. Publish verified updates, membership details, and links through /studio → Ventures.",
+      "MZ CLUB is currently in the planning stage inside Mendez Empire. It is envisioned as a selective space for direct conversation, shared market and builder research, and long-horizon collaboration rather than a noisy public feed.",
     status: "planned",
     featured: false,
     isFlagship: false,
@@ -166,7 +168,7 @@ export const DEFAULT_JOURNAL: JournalEntry[] = [
     excerpt:
       "Draft essay slot exploring why modern builders operate across ventures, software, markets, media, and personal curiosity.",
     content:
-      "[Unpublished Draft Slot — Replace in /studio → Journal]\n\nMost digital portfolios force an individual into a single box: developer, designer, trader, or founder. That structure breaks the moment your interests outgrow a résumé.\n\n> \"One name. Multiple arenas. A holding-company mindset applied to a personal brand.\"\n\nThis publishing system gives every essay, market note, research brief, and personal reflection a calm editorial home under Mendez.",
+      "Most digital portfolios force an individual into a single box: developer, designer, trader, or founder. That structure breaks the moment your interests outgrow a résumé.\n\n> \"A mind for ideas. An instinct for building.\"\n\nThis platform gives every essay, market note, venture dossier, and experiment a permanent home under Mendez — without flattening the person behind the operation into a job title.",
     category: "Perspective",
     tags: ["Identity", "Strategy"],
     coverUrl: "/images/archive-corridor.jpg",
@@ -178,9 +180,9 @@ export const DEFAULT_JOURNAL: JournalEntry[] = [
     slug: "notes-on-patience-and-markets",
     title: "Notes on patience and financial markets",
     excerpt:
-      "Draft research slot reserved for trading observations, risk framing, and long-horizon thinking.",
+      "Framework for market research, invalidation before entry, and building a verifiable public trading record.",
     content:
-      "[Unpublished Draft Slot — Replace in /studio → Journal]\n\nUse this category to publish structured observations on market structure, patience, conviction, and macro shifts without mixing them into generic social feeds.",
+      "Good trading starts long before clicking buy or sell. It starts with defining structure, understanding liquidity and macro context, knowing exactly what invalidates the thesis, and respecting risk sizing enough to stay in the game.\n\nThe public Trading Journal exists to keep that discipline visible over time — documenting setups, execution levels, outcomes, and honest post-trade notes side by side.",
     category: "Markets",
     tags: ["Markets", "Discipline"],
     coverUrl: "/images/markets-horizon.jpg",
@@ -194,7 +196,7 @@ export const DEFAULT_JOURNAL: JournalEntry[] = [
     excerpt:
       "How Mendez stays the individual identity while Mendez Empire scales as the parent ecosystem for ventures.",
     content:
-      "[Unpublished Draft Slot — Replace in /studio → Journal]\n\nSeparating the principal (Mendez) from the holding ecosystem (Mendez Empire) keeps the platform durable as HAFNIR, Empire Talent Global, MZ CLUB, and future initiatives evolve.",
+      "Separating the principal (Mendez) from the holding ecosystem (Mendez Empire) keeps the platform durable as HAFNIR, Empire Talent Global, MZ CLUB, and future initiatives evolve.\n\nEach venture gets room for its own identity, product documentation, and status — active, developing, or planned — while Mendez remains the person connecting the ideas, capital, software, and long-term direction.",
     category: "Holdings",
     tags: ["Mendez Empire", "Ventures"],
     coverUrl: "/images/hafnir-monolith.jpg",
