@@ -167,13 +167,13 @@ export const DEFAULT_JOURNAL: JournalEntry[] = [
     slug: "building-beyond-one-title",
     title: "Building beyond a single title",
     excerpt:
-      "Draft essay slot exploring why modern builders operate across ventures, software, markets, media, and personal curiosity.",
+      "Why operating across ventures, software, markets, media, and tutorials under one name outlasts flattening yourself into a résumé box.",
     content:
-      "Most digital portfolios force an individual into a single box: developer, designer, trader, or founder. That structure breaks the moment your interests outgrow a résumé.\n\n> \"A mind for ideas. An instinct for building.\"\n\nThis platform gives every essay, market note, venture dossier, and experiment a permanent home under Mendez — without flattening the person behind the operation into a job title.",
+      "Most personal websites are built to answer a narrow question: what job title are you applying for? Developer, designer, trader, founder — pick one lane and hide everything else so the template stays tidy.\n\nThat approach breaks the moment your real work spans multiple arenas. Software informs how you evaluate products. Markets sharpen patience and risk sizing. Media and teaching force clarity of thought. Ventures tie those skills into assets that compound over time.\n\n> \"A mind for ideas. An instinct for building.\"\n\nSeparating the person from the category lets you grow without rebuilding your identity every twelve months. A hiring manager or founder looking for serious engineering depth still sees live GitHub repositories, real system architecture, and deployed products. A partner looking for venture thinking sees HAFNIR, Empire Talent Global, and MZ CLUB. A reader or trader sees honest market frameworks rather than hype.\n\nThe goal is never to pretend to be everything at once. The goal is to build one honest headquarters where every serious pursuit has its own room — connected by the person doing the work.",
     category: "Perspective",
     tags: ["Identity", "Strategy"],
     coverUrl: "/images/archive-corridor.jpg",
-    readingTime: "3 min",
+    readingTime: "4 min",
     status: "published",
     publishedAt: "2026-12-25",
   },
@@ -181,29 +181,57 @@ export const DEFAULT_JOURNAL: JournalEntry[] = [
     slug: "notes-on-patience-and-markets",
     title: "Notes on patience and financial markets",
     excerpt:
-      "Framework for market research, invalidation before entry, and building a verifiable public trading record.",
+      "A practical framework for market structure, invalidation before entry, R-multiple accounting, and building a verifiable public trading record.",
     content:
-      "Good trading starts long before clicking buy or sell. It starts with defining structure, understanding liquidity and macro context, knowing exactly what invalidates the thesis, and respecting risk sizing enough to stay in the game.\n\nThe public Trading Journal exists to keep that discipline visible over time — documenting setups, execution levels, outcomes, and honest post-trade notes side by side.",
+      "Most bad trades happen before the entry button is ever pressed. They happen when someone chases noise on a timeline, skips higher-timeframe context, or enters a position without deciding where the idea is objectively wrong.\n\nThe discipline behind the public Trading Desk comes down to four simple rules:\n\n1. Context before triggers — Understand macro conditions, liquidity levels, and higher-timeframe structure before zooming into an entry chart.\n\n2. Invalidation before size — Every trade needs a defined stop loss and target before execution. If the invalidation point is unclear, there is no trade.\n\n3. Measure in R, not ego — Tracking outcomes strictly in R-multiples keeps wins and losses comparable regardless of account size or market volatility.\n\n4. Keep the record unfiltered — Cherry-picked screenshots teach nothing. Publishing open setups, TP hits, SL hits, breakevens, and flat weeks side by side is the only way to build real accountability.\n\n> \"The market does not reward urgency. It rewards preparation, risk control, and the patience to wait for asymmetric spots.\"\n\nAs real positions are taken and logged on the Trading Desk, the journal alongside it captures the thesis behind the setups — separating repeatable process from short-term outcome noise.",
     category: "Markets",
-    tags: ["Markets", "Discipline"],
+    tags: ["Markets", "Trading", "Discipline"],
     coverUrl: "/images/markets-horizon.jpg",
-    readingTime: "4 min",
+    readingTime: "5 min",
     status: "published",
-    publishedAt: "2026-12-20",
+    publishedAt: "2026-12-22",
   },
   {
     slug: "structuring-mendez-empire",
     title: "Structuring the Mendez Empire ecosystem",
     excerpt:
-      "How Mendez stays the individual identity while Mendez Empire scales as the parent ecosystem for ventures.",
+      "How Mendez stays the individual face of the brand while Mendez Empire scales as the parent home for operating ventures and future initiatives.",
     content:
-      "Separating the principal (Mendez) from the holding ecosystem (Mendez Empire) keeps the platform durable as HAFNIR, Empire Talent Global, MZ CLUB, and future initiatives evolve.\n\nEach venture gets room for its own identity, product documentation, and status — active, developing, or planned — while Mendez remains the person connecting the ideas, capital, software, and long-term direction.",
+      "When a founder puts every product, experiment, and community under their personal name directly, the identity eventually gets cluttered. When they hide behind a generic corporate logo, the website feels cold and fictional.\n\nThe cleaner model is two clear layers:\n\nMendez is the individual — the builder, thinker, trader, and creative voice behind the work. Mendez Empire is the holding ecosystem connecting standalone ventures and future operations.\n\nRight now that ecosystem spans three distinct stages:\n\n1. HAFNIR (Active) — The flagship non-custodial multi-chain Web3 trading, launchpad, and competitive trader platform engineered across Solana and Robinhood Chain (4663).\n\n2. Empire Talent Global (Developing) — A growing initiative built around creative operators, talent alignment, and brand partnerships.\n\n3. MZ CLUB (Planned) — A selective circle envisioned for builders, traders, and founders focused on research, discussion, and long-horizon collaboration.\n\nBecause each division owns its own dossier, status badge, and roadmap, nothing gets inflated before it ships — and new ventures, acquisitions, or partnerships can plug right in without forcing another website rebuild.",
     category: "Holdings",
-    tags: ["Mendez Empire", "Ventures"],
+    tags: ["Mendez Empire", "Ventures", "Strategy"],
     coverUrl: "/images/hafnir-monolith.jpg",
+    readingTime: "4 min",
+    status: "published",
+    publishedAt: "2026-12-18",
+  },
+  {
+    slug: "engineering-notes-from-hafnir",
+    title: "Engineering notes from building HAFNIR",
+    excerpt:
+      "Architectural tradeoffs behind a non-custodial multi-chain Web3 platform — dual-chain execution, strict database security, and post-trade reliability.",
+    content:
+      "Building consumer Web3 infrastructure quickly exposes the difference between a demo frontend and a system that handles real money safely. On HAFNIR Gate, three architectural choices carried most of the weight.\n\nFirst, keep custody boundaries non-negotiable. HAFNIR never holds user private keys or custodies user funds. Live execution flags stay gated behind explicit readiness checks until mainnet verification steps pass.\n\nSecond, design for dual-chain reality cleanly. Solana execution uses Jupiter v6 and Meteora Dynamic Bonding Curve flows toward DAMM v2, while Robinhood Chain (4663) uses viem, wagmi, and a custom Solidity fee router tested with Foundry. Keeping execution adapters modular stops chain-specific quirks from leaking into UI code.\n\nThird, treat post-trade state like real accounting. Referrals, XP progression, Arena quests, and achievements all depend on reconciled on-chain trades — so each stage runs idempotently against PostgreSQL with Row Level Security enabled across public tables, deterministic row locking, and safe error redaction.\n\n> \"Shipping fast matters, but knowing exactly where state locks, reconciles, and fails safely is what turns a prototype into real infrastructure.\"\n\nFull repository structure, stack breakdown, and recent shipped commits sync live inside the HAFNIR dossier under Holdings.",
+    category: "Engineering",
+    tags: ["Web3", "HAFNIR", "Architecture"],
+    coverUrl: "/images/hero-architecture.jpg",
+    readingTime: "5 min",
+    status: "published",
+    publishedAt: "2026-12-14",
+  },
+  {
+    slug: "teaching-and-building-in-public",
+    title: "Why tutorials and paused builds belong in public",
+    excerpt:
+      "Turning short clips on X into structured courses on your own domain, while keeping unfinished experiments visible in the Archive.",
+    content:
+      "Social platforms are great for discovery and terrible for depth. A 45-second video clip on X catches attention in a crowded feed, but timelines bury threads within hours and rarely give viewers a structured way to actually build what you showed.\n\nThat is why the Learn Hub exists right inside this domain. Short teasers live where attention flows; full walkthroughs, module playlists, Previous / Next lessons, written notes, and GitHub links live at a permanent URL you own.\n\nThe same honesty applies to the Archive. Not every experiment becomes a flagship company — Godot prototypes, early Web3 contracts, and paused concepts still teach real lessons about architecture, scope, and taste. Keeping them documented shows real momentum instead of curated perfection.\n\nBuild something real. Share the sharp version in public. House the full depth on ground you control.",
+    category: "Learning",
+    tags: ["Tutorials", "Media", "Building in Public"],
+    coverUrl: "/images/empire-boardroom.jpg",
     readingTime: "3 min",
     status: "published",
-    publishedAt: "2026-12-12",
+    publishedAt: "2026-12-10",
   },
 ];
 
