@@ -8,14 +8,10 @@ export default function BrandPreloader() {
 
   useEffect(() => {
     try {
-      if (
-        sessionStorage.getItem("mendez_intro_seen") === "1" ||
-        window.matchMedia("(prefers-reduced-motion: reduce)").matches
-      ) {
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
         const id = requestAnimationFrame(() => setPhase("done"));
         return () => cancelAnimationFrame(id);
       }
-      sessionStorage.setItem("mendez_intro_seen", "1");
     } catch {
       // continue animation gracefully
     }
