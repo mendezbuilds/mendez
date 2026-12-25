@@ -1,64 +1,97 @@
 import type { Metadata } from "next";
+import { Instrument_Serif, Plus_Jakarta_Sans, IBM_Plex_Mono } from "next/font/google";
 import "./globals.css";
 import Header from "@/components/Header";
-import { getChatWidgetCode, getSocialLinks } from "@/lib/supabase";
+import Footer from "@/components/Footer";
+import ScrollProgress from "@/components/ScrollProgress";
+import CommandTerminal from "@/components/CommandTerminal";
+import SentinelAgent from "@/components/SentinelAgent";
+import { BRAND, SITE_URL } from "@/lib/site";
+import { getSiteSettings } from "@/lib/supabase";
+
+const instrumentSerif = Instrument_Serif({
+  subsets: ["latin"],
+  weight: ["400"],
+  style: ["normal", "italic"],
+  variable: "--font-instrument-serif",
+  display: "swap",
+});
+
+const plusJakarta = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-plus-jakarta",
+  display: "swap",
+});
+
+const ibmPlexMono = IBM_Plex_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  variable: "--font-ibm-plex-mono",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
-  title: "Mendez | Web2 & Web3 Developer",
-  description: "I am Mendez, a freelance Web2 & Web3 developer based in Lagos, Nigeria. I specialize in building high-fidelity frontends, smart contracts, backend architectures, and token gating solutions.",
-  keywords: ["Mendez", "Software Engineer", "Web3 Developer", "Solidity", "Smart Contracts", "Next.js", "React", "Freelance Developer", "Lagos Nigeria", "Frontend", "Backend", "Token Gating"],
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: `${BRAND.name} — Personal Brand & Private Office`,
+    template: `%s | ${BRAND.name}`,
+  },
+  description: BRAND.description,
+  keywords: [
+    "Mendez",
+    "Mendez Empire",
+    "HAFNIR",
+    "Empire Talent Global",
+    "MZ CLUB",
+    "Entrepreneur",
+    "Web3",
+    "AI",
+    "Software",
+    "Financial Markets",
+    "Lagos",
+  ],
   authors: [{ name: "Mendez" }],
   creator: "Mendez",
   openGraph: {
-    title: "Mendez | Web2 & Web3 Developer",
-    description: "Freelance Web2 & Web3 developer based in Lagos, Nigeria. Building high-fidelity frontends, smart contracts, and scalable backend architectures.",
-    url: "https://mendezbuilds.com", // Adjust this to the actual domain when deployed
-    siteName: "Mendez Portfolio",
-    images: [
-      {
-        url: "/og-image.jpg", // We will use the same image later or a default
-        width: 1200,
-        height: 630,
-        alt: "Mendez Portfolio",
-      },
-    ],
+    title: `${BRAND.name} — Personal Brand & Private Office`,
+    description: BRAND.description,
+    url: SITE_URL,
+    siteName: BRAND.name,
+    images: [{ url: "/images/hero-architecture.jpg", width: 1200, height: 675, alt: BRAND.name }],
     locale: "en_US",
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Mendez | Web2 & Web3 Developer",
-    description: "Freelance Web2 & Web3 developer based in Lagos. Specializing in smart contracts and high-fidelity frontends.",
-    creator: "@mendezbuilds",
-    images: ["/og-image.jpg"],
+    title: `${BRAND.name} — Personal Brand & Private Office`,
+    description: BRAND.description,
+    creator: BRAND.handle,
+    images: ["/images/hero-architecture.jpg"],
   },
-  robots: {
-    index: true,
-    follow: true,
-  },
-  icons: {
-    icon: "/favicon.png",
-    apple: "/favicon.png",
-  },
+  robots: { index: true, follow: true },
+  icons: { icon: "/favicon.png", apple: "/favicon.png" },
 };
 
 export default async function RootLayout({
   children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
-  const chatWidgetCode = await getChatWidgetCode();
-  const socials = await getSocialLinks();
+}: Readonly<{ children: React.ReactNode }>) {
+  const settings = await getSiteSettings();
 
   return (
-    <html lang="en" data-scroll-behavior="smooth">
+    <html
+      lang="en"
+      className={`${instrumentSerif.variable} ${plusJakarta.variable} ${ibmPlexMono.variable}`}
+    >
       <body>
-        <div className="scanline" />
-        <Header socials={socials} />
-        <main>{children}</main>
-        {chatWidgetCode && (
-          <div dangerouslySetInnerHTML={{ __html: chatWidgetCode }} />
-        )}
+        <ScrollProgress />
+        <div id="site-canvas" style={{ position: "relative", minHeight: "100vh", display: "flex", flexDirection: "column" }}>
+          <Header socials={settings.socials} />
+          <main style={{ flex: 1 }}>{children}</main>
+          <Footer socials={settings.socials} />
+          <SentinelAgent />
+        </div>
+        <CommandTerminal />
       </body>
     </html>
   );

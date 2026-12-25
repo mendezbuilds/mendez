@@ -1,152 +1,192 @@
 "use client";
 
-import React, { useState } from "react";
+import { useState } from "react";
+
+const ENQUIRY_TYPES = [
+  "Business Enquiry",
+  "Paid Marketing / Brand Deal",
+  "Strategic Partnership",
+  "Collaboration",
+  "Project Enquiry",
+  "Press & Media",
+  "General",
+];
 
 export default function ContactForm() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [subject, setSubject] = useState("");
+  const [organization, setOrganization] = useState("");
+  const [enquiryType, setEnquiryType] = useState(ENQUIRY_TYPES[0]);
   const [message, setMessage] = useState("");
+  const [website, setWebsite] = useState(""); // honeypot
   const [loading, setLoading] = useState(false);
-  const [status, setStatus] = useState<"idle" | "success" | "error">("idle");
+  const [feedback, setFeedback] = useState<{
+    kind: "success" | "error";
+    text: string;
+  } | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    setStatus("idle");
+    setFeedback(null);
 
     try {
-      const response = await fetch("https://api.web3forms.com/submit", {
+      const res = await fetch("/api/contact", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Accept: "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          access_key: "56ae7d9f-577e-4109-9f2a-41b5712b59b0",
-          name: name,
-          email: email,
-          subject: subject || "New Inquiry from Portfolio",
-          message: message,
+          name,
+          email,
+          organization,
+          enquiryType,
+          message,
+          website,
         }),
       });
-
-      const result = await response.json();
-      if (response.status === 200) {
-        setStatus("success");
+      const data = (await res.json()) as { message?: string; error?: string };
+      if (!res.ok) {
+        setFeedback({ kind: "error", text: data.error || "Unable to send enquiry." });
+      } else {
+        setFeedback({
+          kind: "success",
+          text: data.message || "Enquiry received by the Private Office.",
+        });
         setName("");
         setEmail("");
-        setSubject("");
+        setOrganization("");
         setMessage("");
-      } else {
-        console.error("Form submission error:", result);
-        setStatus("error");
       }
-    } catch (error) {
-      console.error("Fetch error:", error);
-      setStatus("error");
+    } catch {
+      setFeedback({
+        kind: "error",
+        text: "Network error. Please retry or reach out directly via socials.",
+      });
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div style={{ maxWidth: "600px", margin: "0 auto", width: "100%" }}>
-      {status === "success" ? (
-        <div style={{ background: "rgba(201, 168, 76, 0.05)", border: "1px solid rgba(201, 168, 76, 0.15)", borderRadius: "20px", padding: "3rem 2rem", textAlign: "center" }}>
-          <span style={{ fontSize: "2.5rem", color: "var(--accent)" }}>✓</span>
-          <h3 className="title-sm" style={{ marginTop: "1rem", fontSize: "1.25rem", color: "var(--text-primary)" }}>Message Transmitted</h3>
-          <p className="body-text" style={{ fontSize: "0.95rem", marginTop: "0.5rem" }}>
-            Thanks for reaching out! I'll get back to you within 24 hours.
-          </p>
-          <button onClick={() => setStatus("idle")} className="btn-secondary" style={{ marginTop: "1.5rem", fontSize: "0.85rem", padding: "0.5rem 1.2rem" }}>
-            Send another message
-          </button>
-        </div>
-      ) : status === "error" ? (
-        <div style={{ background: "rgba(239, 68, 68, 0.05)", border: "1px solid rgba(239, 68, 68, 0.15)", borderRadius: "20px", padding: "3rem 2rem", textAlign: "center" }}>
-          <span style={{ fontSize: "2.5rem", color: "var(--color-error)" }}>!</span>
-          <h3 className="title-sm" style={{ marginTop: "1rem", fontSize: "1.25rem", color: "var(--text-primary)" }}>Transmission Failed</h3>
-          <p className="body-text" style={{ fontSize: "0.95rem", marginTop: "0.5rem" }}>
-            There was an issue sending your message. Please try again or reach out directly.
-          </p>
-          <button onClick={() => setStatus("idle")} className="btn-secondary" style={{ marginTop: "1.5rem", fontSize: "0.85rem", padding: "0.5rem 1.2rem" }}>
-            Try again
-          </button>
-        </div>
-      ) : (
-        <form onSubmit={handleSubmit} className="contact-form-card">
-          <div className="contact-form-grid">
-            <div className="form-group" style={{ marginBottom: 0, textAlign: "left", display: "flex", flexDirection: "column" }}>
-              <label className="form-label" style={{ fontFamily: "var(--font-body)", fontSize: "0.85rem", textTransform: "none", letterSpacing: "normal", color: "var(--text-secondary)", marginBottom: "0.5rem" }} htmlFor="form-name">Name</label>
-              <input
-                id="form-name"
-                type="text"
-                placeholder="Alex Mendez"
-                className="form-input"
-                style={{ borderRadius: "12px", background: "rgba(12, 12, 12, 0.6)", borderColor: "rgba(255, 255, 255, 0.08)", padding: "0.9rem 1.2rem", width: "100%" }}
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                required
-                disabled={loading}
-              />
-            </div>
-            <div className="form-group" style={{ marginBottom: 0, textAlign: "left", display: "flex", flexDirection: "column" }}>
-              <label className="form-label" style={{ fontFamily: "var(--font-body)", fontSize: "0.85rem", textTransform: "none", letterSpacing: "normal", color: "var(--text-secondary)", marginBottom: "0.5rem" }} htmlFor="form-email">Email</label>
-              <input
-                id="form-email"
-                type="email"
-                placeholder="alex@mendez.com"
-                className="form-input"
-                style={{ borderRadius: "12px", background: "rgba(12, 12, 12, 0.6)", borderColor: "rgba(255, 255, 255, 0.08)", padding: "0.9rem 1.2rem", width: "100%" }}
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                disabled={loading}
-              />
-            </div>
-          </div>
-          
-          <div className="form-group" style={{ marginBottom: "1.5rem", textAlign: "left", display: "flex", flexDirection: "column" }}>
-            <label className="form-label" style={{ fontFamily: "var(--font-body)", fontSize: "0.85rem", textTransform: "none", letterSpacing: "normal", color: "var(--text-secondary)", marginBottom: "0.5rem" }} htmlFor="form-subject">Subject</label>
-            <input
-              id="form-subject"
-              type="text"
-              placeholder="Project Scoping & Timelines"
-              className="form-input"
-              style={{ borderRadius: "12px", background: "rgba(12, 12, 12, 0.6)", borderColor: "rgba(255, 255, 255, 0.08)", padding: "0.9rem 1.2rem", width: "100%" }}
-              value={subject}
-              onChange={(e) => setSubject(e.target.value)}
-              required
-              disabled={loading}
-            />
-          </div>
+    <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "2rem" }}>
+      {/* Invisible honeypot */}
+      <input
+        type="text"
+        name="website"
+        value={website}
+        onChange={(e) => setWebsite(e.target.value)}
+        tabIndex={-1}
+        autoComplete="off"
+        aria-hidden="true"
+        style={{ position: "absolute", left: "-9999px", width: "1px", height: "1px" }}
+      />
 
-          <div className="form-group" style={{ marginBottom: "2rem", textAlign: "left", display: "flex", flexDirection: "column" }}>
-            <label className="form-label" style={{ fontFamily: "var(--font-body)", fontSize: "0.85rem", textTransform: "none", letterSpacing: "normal", color: "var(--text-secondary)", marginBottom: "0.5rem" }} htmlFor="form-message">Message</label>
-            <textarea
-              id="form-message"
-              rows={5}
-              placeholder="Tell me about your product, scoping, and target timelines..."
-              className="form-input"
-              style={{ resize: "vertical", borderRadius: "12px", background: "rgba(12, 12, 12, 0.6)", borderColor: "rgba(255, 255, 255, 0.08)", padding: "0.9rem 1.2rem", width: "100%" }}
-              value={message}
-              onChange={(e) => setMessage(e.target.value)}
-              required
-              disabled={loading}
-            />
-          </div>
-
-          <button
-            type="submit"
-            className="btn-filled"
-            style={{ width: "100%", padding: "0.9rem", fontSize: "0.95rem" }}
+      <div className="grid-2" style={{ gap: "2rem" }}>
+        <div>
+          <label htmlFor="c-name" className="inst-label" style={{ color: "var(--muted)" }}>
+            Full Name *
+          </label>
+          <input
+            id="c-name"
+            required
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Your name"
+            className="office-input"
             disabled={loading}
+          />
+        </div>
+        <div>
+          <label htmlFor="c-email" className="inst-label" style={{ color: "var(--muted)" }}>
+            Email Address *
+          </label>
+          <input
+            id="c-email"
+            type="email"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="you@domain.com"
+            className="office-input"
+            disabled={loading}
+          />
+        </div>
+      </div>
+
+      <div className="grid-2" style={{ gap: "2rem" }}>
+        <div>
+          <label htmlFor="c-org" className="inst-label" style={{ color: "var(--muted)" }}>
+            Company / Brand
+          </label>
+          <input
+            id="c-org"
+            value={organization}
+            onChange={(e) => setOrganization(e.target.value)}
+            placeholder="Organization or handle"
+            className="office-input"
+            disabled={loading}
+          />
+        </div>
+        <div>
+          <label htmlFor="c-type" className="inst-label" style={{ color: "var(--muted)" }}>
+            Enquiry Type
+          </label>
+          <select
+            id="c-type"
+            value={enquiryType}
+            onChange={(e) => setEnquiryType(e.target.value)}
+            className="office-input"
+            disabled={loading}
+            style={{ cursor: "pointer" }}
           >
-            {loading ? "Transmitting..." : "Send Message"}
-          </button>
-        </form>
+            {ENQUIRY_TYPES.map((t) => (
+              <option key={t} value={t}>
+                {t}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      <div>
+        <label htmlFor="c-message" className="inst-label" style={{ color: "var(--muted)" }}>
+          Nature of Enquiry *
+        </label>
+        <textarea
+          id="c-message"
+          required
+          rows={5}
+          value={message}
+          onChange={(e) => setMessage(e.target.value)}
+          placeholder="Share context, objectives, and expected timelines..."
+          className="office-input"
+          style={{ resize: "vertical" }}
+          disabled={loading}
+        />
+      </div>
+
+      {feedback && (
+        <div
+          role="status"
+          style={{
+            border: "1px solid var(--ink)",
+            background: feedback.kind === "success" ? "var(--canvas)" : "var(--obsidian)",
+            color: feedback.kind === "success" ? "var(--ink)" : "var(--obsidian-ink)",
+            padding: "1rem 1.25rem",
+            fontSize: "0.9rem",
+          }}
+        >
+          {feedback.text}
+        </div>
       )}
-    </div>
+
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "1.25rem" }}>
+        <button type="submit" disabled={loading} className="btn-primary">
+          {loading ? "Transmitting..." : "Submit Enquiry →"}
+        </button>
+        <span className="inst-label" style={{ color: "var(--muted)", fontSize: "0.64rem" }}>
+          Server-validated · Spam protected
+        </span>
+      </div>
+    </form>
   );
 }

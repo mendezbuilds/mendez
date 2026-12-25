@@ -1,0 +1,40 @@
+export const SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") || "https://mendezbuilds.com";
+
+export const FUTURE_DOMAIN = "mendezempire.xyz";
+
+export const GITHUB_USERNAME =
+  process.env.GITHUB_USERNAME || "mendezbuilds";
+
+export const BRAND = {
+  name: "MENDEZ",
+  officeLabel: "Private Office",
+  ecosystem: "Mendez Empire",
+  handle: "@mendezbuilds",
+  location: "Lagos, Nigeria",
+  timezone: "Africa/Lagos",
+  tagline: "A mind for ideas. An instinct for building.",
+  description:
+    "Personal brand platform and holding ecosystem for Mendez — spanning entrepreneurship, software, artificial intelligence, Web3, financial markets, media, and Mendez Empire.",
+};
+
+export const PRIMARY_NAV = [
+  { href: "/about", label: "Principal", index: "01" },
+  { href: "/ventures", label: "Holdings", index: "02" },
+  { href: "/work", label: "Archive", index: "03" },
+  { href: "/trading", label: "Trading", index: "04" },
+  { href: "/journal", label: "Journal", index: "05" },
+  { href: "/now", label: "Now", index: "06" },
+] as const;
+
+export const FULL_INDEX_NAV = [
+  { href: "/", label: "Home", index: "00" },
+  { href: "/about", label: "The Principal", index: "01" },
+  { href: "/ventures", label: "Mendez Empire", index: "02" },
+  { href: "/work", label: "Selected Archive", index: "03" },
+  { href: "/trading", label: "Trading Journal", index: "04" },
+  { href: "/journal", label: "Journal", index: "05" },
+  { href: "/now", label: "Current Focus", index: "06" },
+  { href: "/media", label: "Media & Video", index: "07" },
+  { href: "/contact", label: "Private Enquiries", index: "08" },
+] as const;

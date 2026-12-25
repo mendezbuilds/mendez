@@ -1,0 +1,1217 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
+import { convertImageToMonochrome } from "@/lib/image-mono";
+import CrestMark from "@/components/CrestMark";
+import {
+  DEFAULT_ENQUIRIES,
+  DEFAULT_JOURNAL,
+  DEFAULT_MEDIA,
+  DEFAULT_NOW,
+  DEFAULT_PROJECTS,
+  DEFAULT_SETTINGS,
+  DEFAULT_TRADES,
+  DEFAULT_VENTURES,
+} from "@/lib/content-defaults";
+import {
+  deleteNowEntry,
+  deleteProject,
+  deleteTradeLog,
+  getEnquiries,
+  getJournalEntries,
+  getMediaAssets,
+  getNowEntries,
+  getProjects,
+  getSiteSettings,
+  getTradeLogs,
+  getVentures,
+  isSupabaseConfigured,
+  supabase,
+  updateEnquiryStatus,
+  updateSiteSettings,
+  upsertJournalEntry,
+  upsertMediaAsset,
+  upsertNowEntry,
+  upsertProject,
+  upsertTradeLog,
+  upsertVenture,
+  uploadStorageFile,
+} from "@/lib/supabase";
+import type {
+  Enquiry,
+  GitHubRepo,
+  HomepageSections,
+  JournalEntry,
+  MediaAsset,
+  NowEntry,
+  ProjectRecord,
+  SiteSettings,
+  TradeLog,
+  Venture,
+} from "@/lib/types";
+
+type ModuleKey =
+  | "overview"
+  | "ventures"
+  | "projects"
+  | "trading"
+  | "journal"
+  | "media"
+  | "about"
+  | "now"
+  | "homepage"
+  | "enquiries"
+  | "settings";
+
+const MODULES: { key: ModuleKey; label: string; index: string }[] = [
+  { key: "overview", label: "Overview", index: "01" },
+  { key: "ventures", label: "Ventures", index: "02" },
+  { key: "projects", label: "Projects & GitHub", index: "03" },
+  { key: "trading", label: "Trading Journal", index: "04" },
+  { key: "journal", label: "Journal", index: "05" },
+  { key: "media", label: "Media & Video", index: "06" },
+  { key: "about", label: "About", index: "07" },
+  { key: "now", label: "Now", index: "08" },
+  { key: "homepage", label: "Homepage", index: "09" },
+  { key: "enquiries", label: "Enquiries", index: "10" },
+  { key: "settings", label: "Settings", index: "11" },
+];
+
+export default function StudioDashboardPage() {
+  const router = useRouter();
+  const [active, setActive] = useState<ModuleKey>("overview");
+  const [notice, setNotice] = useState<string>("");
+  const [authReady, setAuthReady] = useState(false);
+
+  const [ventures, setVentures] = useState<Venture[]>(DEFAULT_VENTURES);
+  const [projects, setProjects] = useState<ProjectRecord[]>(DEFAULT_PROJECTS);
+  const [journal, setJournal] = useState<JournalEntry[]>(DEFAULT_JOURNAL);
+  const [media, setMedia] = useState<MediaAsset[]>(DEFAULT_MEDIA);
+  const [nowItems, setNowItems] = useState<NowEntry[]>(DEFAULT_NOW);
+  const [enquiries, setEnquiries] = useState<Enquiry[]>(DEFAULT_ENQUIRIES);
+  const [settings, setSettings] = useState<SiteSettings>(DEFAULT_SETTINGS);
+  const [trades, setTrades] = useState<TradeLog[]>(DEFAULT_TRADES);
+  const [ghRepos, setGhRepos] = useState<GitHubRepo[]>([]);
+  const [ghLoading, setGhLoading] = useState(false);
+
+  // Trade logger states
+  const [tSymbol, setTSymbol] = useState("");
+  const [tMarket, setTMarket] = useState("FX / Crypto");
+  const [tDir, setTDir] = useState<"BUY" | "SELL">("BUY");
+  const [tEntry, setTEntry] = useState("");
+  const [tSL, setTSL] = useState("");
+  const [tTP, setTTP] = useState("");
+  const [tOutcome, setTOutcome] = useState<TradeLog["outcome"]>("open");
+  const [tR, setTR] = useState("");
+  const [tNotes, setTNotes] = useState("");
+  const [tChartUrl, setTChartUrl] = useState("");
+  const [tUploading, setTUploading] = useState(false);
+
+  // Quick add states
+  const [newNowTitle, setNewNowTitle] = useState("");
+  const [newNowCat, setNewNowCat] = useState("Focus");
+  const [newNowNote, setNewNowNote] = useState("");
+
+  const [newJTitle, setNewJTitle] = useState("");
+  const [newJCat, setNewJCat] = useState("Perspective");
+  const [newJExcerpt, setNewJExcerpt] = useState("");
+
+  const [newVName, setNewVName] = useState("");
+  const [newVCat, setNewVCat] = useState("Venture");
+  const [newVSummary, setNewVSummary] = useState("");
+
+  const [newMediaTitle, setNewMediaTitle] = useState("");
+  const [newMediaUrl, setNewMediaUrl] = useState("");
+  const [newMediaKind, setNewMediaKind] = useState<MediaAsset["kind"]>("video");
+  const [newMediaCaption, setNewMediaCaption] = useState("");
+  const [mediaUploading, setMediaUploading] = useState(false);
+
+  const [newProjTitle, setNewProjTitle] = useState("");
+  const [newProjSummary, setNewProjSummary] = useState("");
+  const [newProjVideoUrl, setNewProjVideoUrl] = useState("");
+  const [newProjThumbUrl, setNewProjThumbUrl] = useState("");
+  const [projUploading, setProjUploading] = useState(false);
+
+  const flash = (msg: string) => {
+    setNotice(msg);
+    setTimeout(() => setNotice(""), 4000);
+  };
+
+  const loadAll = useCallback(async () => {
+    const [v, p, j, m, n, e, s, t] = await Promise.all([
+      getVentures(true),
+      getProjects(),
+      getJournalEntries(true),
+      getMediaAssets(true),
+      getNowEntries(),
+      getEnquiries(),
+      getSiteSettings(),
+      getTradeLogs(true),
+    ]);
+    setVentures(v);
+    setProjects(p);
+    setJournal(j);
+    setMedia(m);
+    setNowItems(n);
+    setEnquiries(e);
+    setSettings(s);
+    setTrades(t);
+  }, []);
+
+  useEffect(() => {
+    const init = async () => {
+      if (isSupabaseConfigured && supabase) {
+        const {
+          data: { session },
+        } = await supabase.auth.getSession();
+        if (!session) {
+          router.replace("/studio");
+          return;
+        }
+      }
+      setAuthReady(true);
+      await loadAll();
+    };
+    init();
+  }, [router, loadAll]);
+
+  const handleSignOut = async () => {
+    if (supabase) await supabase.auth.signOut();
+    router.push("/studio");
+  };
+
+  const handleSyncGitHub = async () => {
+    setGhLoading(true);
+    try {
+      const res = await fetch("/api/github/repos?refresh=1");
+      if (res.ok) {
+        const data = (await res.json()) as { repos: GitHubRepo[] };
+        setGhRepos(data.repos || []);
+        flash(`Loaded ${data.repos?.length || 0} repos from GitHub.`);
+      }
+    } finally {
+      setGhLoading(false);
+    }
+  };
+
+  const handleImportRepo = async (repo: GitHubRepo) => {
+    const rec: ProjectRecord = {
+      slug: repo.name.toLowerCase().replace(/[^a-z0-9-]+/g, "-"),
+      title: repo.name,
+      oneLiner: repo.description,
+      description: repo.description,
+      problem: "",
+      stack: [repo.language || "Code", ...repo.topics.slice(0, 4)],
+      status: repo.archived ? "archived" : repo.isPaused ? "paused" : "active",
+      category: repo.category,
+      phases: [],
+      videoUrl: "",
+      githubUrl: repo.url,
+      liveUrl: repo.homepage || "",
+      contracts: [],
+      featured: false,
+      thumbnailUrl: "/images/hafnir-monolith.jpg",
+    };
+    try {
+      await upsertProject(rec);
+      await loadAll();
+      flash(`Imported "${repo.name}" into Supabase Projects.`);
+    } catch (err) {
+      flash(err instanceof Error ? err.message : "Connect Supabase to persist imports.");
+    }
+  };
+
+  if (!authReady) {
+    return (
+      <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
+        <p className="inst-label" style={{ color: "var(--muted)" }}>Verifying Clearance...</p>
+      </div>
+    );
+  }
+
+  return (
+    <div style={{ display: "grid", gridTemplateColumns: "260px minmax(0, 1fr)", minHeight: "100vh" }}>
+      {/* Obsidian Sidebar */}
+      <aside
+        style={{
+          background: "var(--obsidian)",
+          color: "var(--obsidian-ink)",
+          padding: "1.75rem 1.25rem",
+          display: "flex",
+          flexDirection: "column",
+          justifyContent: "space-between",
+          gap: "2rem",
+          borderRight: "1px solid var(--obsidian-rule)",
+        }}
+      >
+        <div>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "0.75rem",
+              paddingBottom: "1.25rem",
+              borderBottom: "1px solid var(--obsidian-rule)",
+            }}
+          >
+            <CrestMark size={26} />
+            <div>
+              <p style={{ fontSize: "0.78rem", fontWeight: 700, letterSpacing: "0.22em" }}>
+                MENDEZ
+              </p>
+              <p className="inst-label" style={{ color: "var(--obsidian-muted)", fontSize: "0.6rem" }}>
+                /studio CMS
+              </p>
+            </div>
+          </div>
+
+          <nav style={{ marginTop: "1.25rem", display: "flex", flexDirection: "column", gap: "0.25rem" }}>
+            {MODULES.map((m) => {
+              const on = active === m.key;
+              return (
+                <button
+                  key={m.key}
+                  type="button"
+                  onClick={() => setActive(m.key)}
+                  className="inst-label"
+                  style={{
+                    textAlign: "left",
+                    padding: "0.65rem 0.85rem",
+                    border: 0,
+                    cursor: "pointer",
+                    background: on ? "var(--obsidian-ink)" : "transparent",
+                    color: on ? "var(--obsidian)" : "var(--obsidian-muted)",
+                    display: "flex",
+                    gap: "0.65rem",
+                    alignItems: "center",
+                  }}
+                >
+                  <span>{m.index}</span>
+                  <span>{m.label}</span>
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+
+        <div style={{ display: "flex", flexDirection: "column", gap: "0.65rem" }}>
+          <Link href="/" className="btn-obs-outline" style={{ padding: "0.65rem" }}>
+            ← View Live Site
+          </Link>
+          <button type="button" onClick={handleSignOut} className="inst-label" style={{ background: "none", border: 0, color: "var(--obsidian-muted)", cursor: "pointer", padding: "0.4rem" }}>
+            Sign Out
+          </button>
+        </div>
+      </aside>
+
+      {/* Main Workspace */}
+      <div style={{ background: "var(--canvas-pure)", padding: "clamp(2rem, 4vw, 3.5rem)", overflowX: "auto" }}>
+        {!isSupabaseConfigured && (
+          <div
+            style={{
+              border: "1px solid var(--ink)",
+              background: "var(--canvas)",
+              padding: "0.9rem 1.25rem",
+              marginBottom: "2rem",
+              fontSize: "0.84rem",
+            }}
+          >
+            <strong>Read-only fallback mode:</strong> Configure Supabase env vars (see{" "}
+            <code>.env.example</code>) and apply <code>supabase/schema-v2.sql</code> to
+            enable live database persistence.
+          </div>
+        )}
+
+        {notice && (
+          <div
+            role="status"
+            style={{
+              border: "1px solid var(--ink)",
+              background: "var(--obsidian)",
+              color: "var(--obsidian-ink)",
+              padding: "0.85rem 1.25rem",
+              marginBottom: "1.75rem",
+              fontSize: "0.86rem",
+            }}
+          >
+            {notice}
+          </div>
+        )}
+
+        {/* 01 OVERVIEW */}
+        {active === "overview" && (
+          <div>
+            <p className="inst-label" style={{ color: "var(--muted)" }}>Executive Control</p>
+            <h1 className="section-display" style={{ marginTop: "0.5rem", marginBottom: "2rem" }}>
+              Overview.
+            </h1>
+            <div className="grid-4" style={{ borderTop: "1px solid var(--rule)", borderLeft: "1px solid var(--rule)" }}>
+              {[
+                { label: "Holdings", value: ventures.length },
+                { label: "Projects", value: projects.length },
+                { label: "Journal", value: journal.length },
+                { label: "Enquiries", value: enquiries.length, dark: true },
+              ].map((stat) => (
+                <div
+                  key={stat.label}
+                  style={{
+                    padding: "1.75rem",
+                    borderRight: "1px solid var(--rule)",
+                    borderBottom: "1px solid var(--rule)",
+                    background: stat.dark ? "var(--obsidian)" : "var(--canvas)",
+                    color: stat.dark ? "var(--obsidian-ink)" : "var(--ink)",
+                  }}
+                >
+                  <p className="inst-label" style={{ opacity: 0.65 }}>{stat.label}</p>
+                  <p className="font-display" style={{ fontSize: "3.5rem", marginTop: "0.5rem" }}>
+                    {stat.value}
+                  </p>
+                </div>
+              ))}
+            </div>
+            <div style={{ marginTop: "2.5rem", border: "1px solid var(--rule)", padding: "1.75rem" }}>
+              <p className="inst-label" style={{ color: "var(--muted)" }}>GitHub Auto-Sync Tip</p>
+              <p style={{ marginTop: "0.6rem", color: "var(--ink-soft)", lineHeight: 1.7 }}>
+                Open module <strong>03 Projects &amp; GitHub</strong> to pull every public
+                repository from GitHub (including Godot games and paused/archived repos) and
+                import selected ones as curated case studies with one click.
+              </p>
+            </div>
+          </div>
+        )}
+
+        {/* 02 VENTURES */}
+        {active === "ventures" && (
+          <div>
+            <p className="inst-label" style={{ color: "var(--muted)" }}>Mendez Empire</p>
+            <h1 className="section-display" style={{ marginTop: "0.5rem", marginBottom: "2rem" }}>
+              Ventures.
+            </h1>
+
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!newVName.trim()) return;
+                const slug = newVName.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+                try {
+                  await upsertVenture({
+                    slug,
+                    name: newVName.trim(),
+                    category: newVCat,
+                    summary: newVSummary,
+                    description: newVSummary,
+                    status: "developing",
+                    featured: false,
+                    isFlagship: false,
+                    published: true,
+                  });
+                  setNewVName("");
+                  setNewVSummary("");
+                  await loadAll();
+                  flash("Venture saved.");
+                } catch (err) {
+                  flash(err instanceof Error ? err.message : "Failed to save venture.");
+                }
+              }}
+              className="grid-3"
+              style={{ gap: "1rem", marginBottom: "2rem", alignItems: "end" }}
+            >
+              <input value={newVName} onChange={(e) => setNewVName(e.target.value)} placeholder="Venture Name" className="studio-input" required />
+              <input value={newVCat} onChange={(e) => setNewVCat(e.target.value)} placeholder="Category" className="studio-input" />
+              <input value={newVSummary} onChange={(e) => setNewVSummary(e.target.value)} placeholder="Short summary" className="studio-input" />
+              <button type="submit" className="btn-primary">+ Add Venture</button>
+            </form>
+
+            <div style={{ borderTop: "1px solid var(--rule)" }}>
+              {ventures.map((v) => (
+                <div key={v.slug} style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: "1rem", padding: "1.25rem 0", borderBottom: "1px solid var(--rule)" }}>
+                  <div>
+                    <p className="font-display" style={{ fontSize: "1.75rem" }}>{v.name}</p>
+                    <p className="inst-label" style={{ color: "var(--muted)", fontSize: "0.64rem" }}>{v.category} · {v.status}</p>
+                  </div>
+                  <Link href={`/ventures/${v.slug}`} className="btn-outline" style={{ padding: "0.45rem 0.9rem" }}>View ↗</Link>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* 03 PROJECTS & GITHUB IMPORT */}
+        {active === "projects" && (
+          <div>
+            <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "end", gap: "1rem", marginBottom: "2rem" }}>
+              <div>
+                <p className="inst-label" style={{ color: "var(--muted)" }}>Archive + Auto-Sync</p>
+                <h1 className="section-display" style={{ marginTop: "0.5rem" }}>Projects &amp; GitHub.</h1>
+              </div>
+              <button type="button" onClick={handleSyncGitHub} disabled={ghLoading} className="btn-primary">
+                {ghLoading ? "Fetching GitHub..." : "Sync GitHub Repos ↻"}
+              </button>
+            </div>
+
+            {/* Quick Add Project with Playable Video & Thumbnail Upload */}
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!newProjTitle.trim()) return;
+                const slug = newProjTitle.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+                const rec: ProjectRecord = {
+                  slug,
+                  title: newProjTitle.trim(),
+                  oneLiner: newProjSummary.trim() || "Custom project entry.",
+                  description: newProjSummary.trim() || "Added from /studio.",
+                  problem: "",
+                  stack: ["Product"],
+                  status: "active",
+                  phases: [],
+                  videoUrl: newProjVideoUrl.trim(),
+                  githubUrl: "",
+                  liveUrl: "",
+                  contracts: [],
+                  featured: false,
+                  thumbnailUrl: newProjThumbUrl.trim() || "/images/hafnir-monolith.jpg",
+                };
+                try {
+                  if (isSupabaseConfigured) {
+                    await upsertProject(rec);
+                    await loadAll();
+                    flash(`Saved project "${rec.title}".`);
+                  } else {
+                    setProjects((prev) => [rec, ...prev]);
+                    flash(`Preview project "${rec.title}" added locally (connect Supabase to persist).`);
+                  }
+                  setNewProjTitle("");
+                  setNewProjSummary("");
+                  setNewProjVideoUrl("");
+                  setNewProjThumbUrl("");
+                } catch (err) {
+                  flash(err instanceof Error ? err.message : "Failed to save project.");
+                }
+              }}
+              style={{
+                border: "1px solid var(--rule-strong)",
+                padding: "1.5rem",
+                background: "var(--canvas)",
+                display: "flex",
+                flexDirection: "column",
+                gap: "0.9rem",
+                marginBottom: "2.5rem",
+                maxWidth: "740px",
+              }}
+            >
+              <p className="inst-label" style={{ color: "var(--muted)" }}>Add Project With Playable Demo Video</p>
+              <input value={newProjTitle} onChange={(e) => setNewProjTitle(e.target.value)} placeholder="Project Title" className="studio-input" required />
+              <textarea value={newProjSummary} onChange={(e) => setNewProjSummary(e.target.value)} placeholder="Client-facing description: what it solves, outcome & scope" rows={2} className="studio-input" />
+              <div className="grid-2" style={{ gap: "0.9rem" }}>
+                <input value={newProjThumbUrl} onChange={(e) => setNewProjThumbUrl(e.target.value)} placeholder="Cover image URL (optional)" className="studio-input" />
+                <input value={newProjVideoUrl} onChange={(e) => setNewProjVideoUrl(e.target.value)} placeholder="Demo video URL (MP4/WebM/YouTube)" className="studio-input" />
+              </div>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "0.75rem", alignItems: "center" }}>
+                <label className="btn-outline" style={{ padding: "0.55rem 0.95rem", cursor: "pointer" }}>
+                  {projUploading ? "Uploading..." : "Upload Video ↑"}
+                  <input
+                    type="file"
+                    accept="video/mp4,video/webm,video/quicktime"
+                    style={{ display: "none" }}
+                    onChange={async (e) => {
+                      const f = e.target.files?.[0];
+                      if (!f) return;
+                      setProjUploading(true);
+                      try {
+                        if (isSupabaseConfigured) {
+                          setNewProjVideoUrl(await uploadStorageFile("videos", f));
+                          flash(`Uploaded ${f.name} to Supabase videos bucket.`);
+                        } else {
+                          setNewProjVideoUrl(URL.createObjectURL(f));
+                          flash(`Loaded local video preview: ${f.name}.`);
+                        }
+                      } catch (err) {
+                        flash(err instanceof Error ? err.message : "Upload failed.");
+                      } finally {
+                        setProjUploading(false);
+                      }
+                    }}
+                  />
+                </label>
+                <button type="submit" className="btn-primary">+ Add Project</button>
+              </div>
+            </form>
+
+            <div style={{ borderTop: "1px solid var(--rule)", marginBottom: "3rem" }}>
+              {projects.map((p) => (
+                <div key={p.slug} style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: "1rem", padding: "1.1rem 0", borderBottom: "1px solid var(--rule)" }}>
+                  <div>
+                    <p className="font-display" style={{ fontSize: "1.6rem" }}>{p.title}</p>
+                    <p className="inst-label" style={{ color: "var(--muted)", fontSize: "0.64rem" }}>{p.status} · {p.stack.slice(0, 3).join(", ")}</p>
+                  </div>
+                  <div style={{ display: "flex", gap: "0.5rem" }}>
+                    <Link href={`/projects/${p.slug}`} className="btn-outline" style={{ padding: "0.4rem 0.85rem" }}>Open</Link>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        try {
+                          await deleteProject(p.slug);
+                          await loadAll();
+                          flash(`Removed ${p.title}.`);
+                        } catch (err) {
+                          flash(err instanceof Error ? err.message : "Failed to delete.");
+                        }
+                      }}
+                      className="btn-outline"
+                      style={{ padding: "0.4rem 0.85rem" }}
+                    >
+                      Remove
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {ghRepos.length > 0 && (
+              <div>
+                <p className="inst-label" style={{ color: "var(--muted)", marginBottom: "1rem" }}>
+                  Available from GitHub ({ghRepos.length}) — One-Click Import (incl. Godot &amp; Paused)
+                </p>
+                <div style={{ borderTop: "1px solid var(--rule)" }}>
+                  {ghRepos.map((repo) => (
+                    <div key={repo.id} style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: "1rem", padding: "1rem 0", borderBottom: "1px solid var(--rule)" }}>
+                      <div>
+                        <p style={{ fontWeight: 600 }}>{repo.name}</p>
+                        <p className="inst-label" style={{ color: "var(--muted)", fontSize: "0.62rem" }}>
+                          {repo.category} · {repo.isPaused ? "Paused/Archived" : "Active"} · {repo.language || "Mixed"}
+                        </p>
+                      </div>
+                      <button type="button" onClick={() => handleImportRepo(repo)} className="btn-outline" style={{ padding: "0.45rem 0.9rem" }}>
+                        Import →
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* 04 TRADING JOURNAL — Log Buys/Sells, SL/TP, TP/SL Hit, Charts & Videos */}
+        {active === "trading" && (
+          <div>
+            <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "end", gap: "1rem", marginBottom: "2rem" }}>
+              <div>
+                <p className="inst-label" style={{ color: "var(--muted)" }}>Public Ledger (/trading)</p>
+                <h1 className="section-display" style={{ marginTop: "0.5rem" }}>Trading Journal.</h1>
+              </div>
+              <Link href="/trading" className="btn-outline">View Public Page ↗</Link>
+            </div>
+
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!tSymbol.trim() || !tEntry.trim()) return;
+                const trade: TradeLog = {
+                  id: `TRD-${Date.now()}`,
+                  symbol: tSymbol.trim().toUpperCase(),
+                  market: tMarket.trim() || "Market",
+                  direction: tDir,
+                  entryPrice: tEntry.trim(),
+                  stopLoss: tSL.trim(),
+                  takeProfit: tTP.trim(),
+                  outcome: tOutcome,
+                  rMultiple: tR.trim() !== "" ? Number(tR) : undefined,
+                  notes: tNotes.trim(),
+                  chartUrl: tChartUrl.trim() || undefined,
+                  tradeDate: new Date().toISOString().slice(0, 10),
+                  published: true,
+                };
+                try {
+                  if (isSupabaseConfigured) {
+                    await upsertTradeLog(trade);
+                    await loadAll();
+                    flash(`Logged ${trade.direction} ${trade.symbol} to public /trading.`);
+                  } else {
+                    setTrades((prev) => [trade, ...prev]);
+                    flash(`Preview trade logged locally: ${trade.direction} ${trade.symbol} (connect Supabase to publish live).`);
+                  }
+                  setTSymbol("");
+                  setTEntry("");
+                  setTSL("");
+                  setTTP("");
+                  setTR("");
+                  setTNotes("");
+                  setTChartUrl("");
+                } catch (err) {
+                  flash(err instanceof Error ? err.message : "Failed to save trade.");
+                }
+              }}
+              style={{
+                border: "1px solid var(--rule-strong)",
+                padding: "1.5rem",
+                background: "var(--canvas)",
+                display: "flex",
+                flexDirection: "column",
+                gap: "1rem",
+                marginBottom: "2.5rem",
+                maxWidth: "760px",
+              }}
+            >
+              <div className="grid-3" style={{ gap: "0.9rem" }}>
+                <input value={tSymbol} onChange={(e) => setTSymbol(e.target.value)} placeholder="Pair / Ticker (e.g. BTC/USDT)" className="studio-input" required />
+                <input value={tMarket} onChange={(e) => setTMarket(e.target.value)} placeholder="Market (Crypto / FX / Index)" className="studio-input" />
+                <select value={tDir} onChange={(e) => setTDir(e.target.value as "BUY" | "SELL")} className="studio-input">
+                  <option value="BUY">BUY (Long)</option>
+                  <option value="SELL">SELL (Short)</option>
+                </select>
+              </div>
+              <div className="grid-3" style={{ gap: "0.9rem" }}>
+                <input value={tEntry} onChange={(e) => setTEntry(e.target.value)} placeholder="Entry Price *" className="studio-input" required />
+                <input value={tSL} onChange={(e) => setTSL(e.target.value)} placeholder="Stop Loss (SL)" className="studio-input" />
+                <input value={tTP} onChange={(e) => setTTP(e.target.value)} placeholder="Take Profit (TP)" className="studio-input" />
+              </div>
+              <div className="grid-2" style={{ gap: "0.9rem" }}>
+                <select value={tOutcome} onChange={(e) => setTOutcome(e.target.value as TradeLog["outcome"])} className="studio-input">
+                  <option value="open">OPEN</option>
+                  <option value="tp_hit">TP HIT</option>
+                  <option value="sl_hit">SL HIT</option>
+                  <option value="breakeven">BREAKEVEN</option>
+                  <option value="closed">CLOSED</option>
+                </select>
+                <input value={tR} onChange={(e) => setTR(e.target.value)} type="number" step="0.1" placeholder="R-Multiple (e.g. 2.5 or -1)" className="studio-input" />
+              </div>
+              <textarea value={tNotes} onChange={(e) => setTNotes(e.target.value)} placeholder="Trade thesis, confirmation, and review notes..." rows={3} className="studio-input" />
+              <input value={tChartUrl} onChange={(e) => setTChartUrl(e.target.value)} placeholder="Chart screenshot or recap video URL (optional)" className="studio-input" />
+
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "0.8rem", alignItems: "center" }}>
+                <label className="btn-outline" style={{ padding: "0.55rem 0.95rem", cursor: "pointer" }}>
+                  {tUploading ? "Uploading..." : "Upload Chart / Video ↑"}
+                  <input
+                    type="file"
+                    accept="image/*,video/mp4,video/webm,video/quicktime"
+                    style={{ display: "none" }}
+                    onChange={async (e) => {
+                      const rawFile = e.target.files?.[0];
+                      if (!rawFile) return;
+                      const isVid = rawFile.type.startsWith("video/");
+                      setTUploading(true);
+                      try {
+                        const file = isVid ? rawFile : await convertImageToMonochrome(rawFile);
+                        if (isSupabaseConfigured) {
+                          setTChartUrl(await uploadStorageFile(isVid ? "videos" : "images", file));
+                          flash(isVid ? `Uploaded video ${rawFile.name}.` : `Converted to B&W & uploaded ${rawFile.name}.`);
+                        } else {
+                          setTChartUrl(URL.createObjectURL(file));
+                          flash(isVid ? `Loaded local video preview: ${rawFile.name}.` : `Converted to B&W locally: ${rawFile.name}.`);
+                        }
+                      } catch (err) {
+                        flash(err instanceof Error ? err.message : "Upload failed.");
+                      } finally {
+                        setTUploading(false);
+                      }
+                    }}
+                  />
+                </label>
+                <button type="submit" className="btn-primary">+ Log Trade</button>
+              </div>
+            </form>
+
+            {trades.length === 0 ? (
+              <p style={{ color: "var(--muted)" }}>No trades logged yet. Use the form above to add your first BUY or SELL.</p>
+            ) : (
+              <div style={{ borderTop: "1px solid var(--rule)" }}>
+                {trades.map((tr) => (
+                  <div key={tr.id} style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: "1rem", padding: "1.1rem 0", borderBottom: "1px solid var(--rule)" }}>
+                    <div>
+                      <p style={{ fontWeight: 600 }}>
+                        {tr.direction} {tr.symbol} · Entry {tr.entryPrice}
+                      </p>
+                      <p className="inst-label" style={{ color: "var(--muted)", fontSize: "0.62rem" }}>
+                        {tr.tradeDate} · SL {tr.stopLoss || "—"} · TP {tr.takeProfit || "—"}
+                      </p>
+                    </div>
+                    <div style={{ display: "flex", gap: "0.6rem", alignItems: "center" }}>
+                      <select
+                        value={tr.outcome}
+                        onChange={async (e) => {
+                          const outcome = e.target.value as TradeLog["outcome"];
+                          const updated = { ...tr, outcome };
+                          try {
+                            if (isSupabaseConfigured) {
+                              await upsertTradeLog(updated);
+                              await loadAll();
+                            } else {
+                              setTrades((prev) => prev.map((x) => (x.id === tr.id ? updated : x)));
+                            }
+                            flash(`Updated ${tr.symbol} → ${outcome.toUpperCase()}`);
+                          } catch (err) {
+                            flash(err instanceof Error ? err.message : "Update failed.");
+                          }
+                        }}
+                        className="studio-input"
+                        style={{ width: "135px", padding: "0.45rem 0.65rem" }}
+                      >
+                        <option value="open">OPEN</option>
+                        <option value="tp_hit">TP HIT</option>
+                        <option value="sl_hit">SL HIT</option>
+                        <option value="breakeven">BREAKEVEN</option>
+                        <option value="closed">CLOSED</option>
+                      </select>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          try {
+                            if (isSupabaseConfigured) {
+                              await deleteTradeLog(tr.id);
+                              await loadAll();
+                            } else {
+                              setTrades((prev) => prev.filter((x) => x.id !== tr.id));
+                            }
+                            flash(`Removed ${tr.symbol}.`);
+                          } catch (err) {
+                            flash(err instanceof Error ? err.message : "Delete failed.");
+                          }
+                        }}
+                        className="btn-outline"
+                        style={{ padding: "0.45rem 0.85rem" }}
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* 05 JOURNAL */}
+        {active === "journal" && (
+          <div>
+            <p className="inst-label" style={{ color: "var(--muted)" }}>Publications</p>
+            <h1 className="section-display" style={{ marginTop: "0.5rem", marginBottom: "2rem" }}>Journal.</h1>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!newJTitle.trim()) return;
+                const slug = newJTitle.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+                try {
+                  await upsertJournalEntry({
+                    slug,
+                    title: newJTitle.trim(),
+                    excerpt: newJExcerpt,
+                    content: newJExcerpt,
+                    category: newJCat,
+                    tags: [newJCat],
+                    readingTime: "3 min",
+                    status: "draft",
+                    publishedAt: new Date().toISOString().slice(0, 10),
+                  });
+                  setNewJTitle("");
+                  setNewJExcerpt("");
+                  await loadAll();
+                  flash("Draft saved.");
+                } catch (err) {
+                  flash(err instanceof Error ? err.message : "Failed to save article.");
+                }
+              }}
+              style={{ display: "grid", gap: "1rem", maxWidth: "620px", marginBottom: "2.5rem" }}
+            >
+              <input value={newJTitle} onChange={(e) => setNewJTitle(e.target.value)} placeholder="Article title" className="studio-input" required />
+              <input value={newJCat} onChange={(e) => setNewJCat(e.target.value)} placeholder="Category (Markets, Holdings, Tech, Perspective)" className="studio-input" />
+              <textarea value={newJExcerpt} onChange={(e) => setNewJExcerpt(e.target.value)} placeholder="Excerpt / body draft" rows={3} className="studio-input" />
+              <button type="submit" className="btn-primary" style={{ width: "fit-content" }}>+ Save Draft</button>
+            </form>
+
+            <div style={{ borderTop: "1px solid var(--rule)" }}>
+              {journal.map((j) => (
+                <div key={j.slug} style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: "1rem", padding: "1.1rem 0", borderBottom: "1px solid var(--rule)" }}>
+                  <div>
+                    <p className="font-display" style={{ fontSize: "1.55rem" }}>{j.title}</p>
+                    <p className="inst-label" style={{ color: "var(--muted)", fontSize: "0.64rem" }}>{j.category} · {j.status}</p>
+                  </div>
+                  <Link href={`/journal/${j.slug}`} className="btn-outline" style={{ padding: "0.4rem 0.85rem" }}>Preview</Link>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* 05 MEDIA — Native Image & Playable Video Uploader */}
+        {active === "media" && (
+          <div>
+            <p className="inst-label" style={{ color: "var(--muted)" }}>Visual Record &amp; Playable Video</p>
+            <h1 className="section-display" style={{ marginTop: "0.5rem", marginBottom: "1rem" }}>Media.</h1>
+            <p style={{ color: "var(--ink-soft)", maxWidth: "620px", marginBottom: "2rem", fontSize: "0.92rem" }}>
+              Upload an image or playable video file (<strong>MP4 / WebM / MOV</strong>), or paste a direct
+              video / YouTube / Vimeo URL. Videos uploaded here play natively on <code>/media</code> and inside
+              the Cinema viewer.
+            </p>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!newMediaTitle.trim() || !newMediaUrl.trim()) return;
+                const asset: MediaAsset = {
+                  id: `media-${Date.now()}`,
+                  title: newMediaTitle.trim(),
+                  url: newMediaUrl.trim(),
+                  kind: newMediaKind,
+                  caption: newMediaCaption.trim(),
+                  featured: false,
+                  published: true,
+                };
+                try {
+                  if (isSupabaseConfigured) {
+                    await upsertMediaAsset(asset);
+                    await loadAll();
+                    flash(`Saved "${asset.title}" to Media.`);
+                  } else {
+                    setMedia((prev) => [asset, ...prev]);
+                    flash(`Preview added locally: "${asset.title}" (connect Supabase to persist).`);
+                  }
+                  setNewMediaTitle("");
+                  setNewMediaUrl("");
+                  setNewMediaCaption("");
+                } catch (err) {
+                  flash(err instanceof Error ? err.message : "Failed to save media.");
+                }
+              }}
+              style={{
+                border: "1px solid var(--rule-strong)",
+                padding: "1.5rem",
+                background: "var(--canvas)",
+                display: "flex",
+                flexDirection: "column",
+                gap: "1rem",
+                marginBottom: "2.5rem",
+                maxWidth: "720px",
+              }}
+            >
+              <div className="grid-2" style={{ gap: "1rem" }}>
+                <input
+                  value={newMediaTitle}
+                  onChange={(e) => setNewMediaTitle(e.target.value)}
+                  placeholder="Title (e.g. HAFNIR Product Reel)"
+                  className="studio-input"
+                  required
+                />
+                <select
+                  value={newMediaKind}
+                  onChange={(e) => setNewMediaKind(e.target.value as MediaAsset["kind"])}
+                  className="studio-input"
+                >
+                  <option value="video">Playable Video (MP4 / WebM / Embed)</option>
+                  <option value="photography">Photography</option>
+                  <option value="appearance">Appearance</option>
+                  <option value="interview">Interview</option>
+                  <option value="publication">Publication</option>
+                </select>
+              </div>
+
+              <input
+                value={newMediaUrl}
+                onChange={(e) => setNewMediaUrl(e.target.value)}
+                placeholder="Paste image/video URL (MP4, WebM, YouTube, Vimeo) or upload below"
+                className="studio-input"
+                required
+              />
+
+              <input
+                value={newMediaCaption}
+                onChange={(e) => setNewMediaCaption(e.target.value)}
+                placeholder="Short caption / context for clients (optional)"
+                className="studio-input"
+              />
+
+              <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "1rem" }}>
+                <label className="btn-outline" style={{ padding: "0.6rem 1rem", cursor: "pointer" }}>
+                  {mediaUploading ? "Uploading..." : "Upload File (Image / Video) ↑"}
+                  <input
+                    type="file"
+                    accept="image/*,video/mp4,video/webm,video/quicktime"
+                    style={{ display: "none" }}
+                    disabled={mediaUploading}
+                    onChange={async (e) => {
+                      const rawFile = e.target.files?.[0];
+                      if (!rawFile) return;
+                      const isVid = rawFile.type.startsWith("video/");
+                      setNewMediaKind(isVid ? "video" : "photography");
+                      if (!newMediaTitle) {
+                        setNewMediaTitle(rawFile.name.replace(/\.[^.]+$/, ""));
+                      }
+                      setMediaUploading(true);
+                      try {
+                        const file = isVid ? rawFile : await convertImageToMonochrome(rawFile);
+                        if (isSupabaseConfigured) {
+                          const url = await uploadStorageFile(isVid ? "videos" : "images", file);
+                          setNewMediaUrl(url);
+                          flash(isVid ? `Uploaded video ${rawFile.name} to Supabase Storage.` : `Converted to B&W & uploaded ${rawFile.name}.`);
+                        } else {
+                          const localUrl = URL.createObjectURL(file);
+                          setNewMediaUrl(localUrl);
+                          flash(isVid ? `Loaded local playable preview for ${rawFile.name}.` : `Auto-converted ${rawFile.name} to B&W preview.`);
+                        }
+                      } catch (err) {
+                        flash(err instanceof Error ? err.message : "Upload failed.");
+                      } finally {
+                        setMediaUploading(false);
+                      }
+                    }}
+                  />
+                </label>
+                <button type="submit" className="btn-primary">
+                  + Publish Media
+                </button>
+              </div>
+
+              {newMediaUrl && newMediaKind === "video" && (
+                <div style={{ border: "1px solid var(--ink)", background: "#000", marginTop: "0.5rem" }}>
+                  <video src={newMediaUrl} controls playsInline preload="metadata" style={{ width: "100%", maxHeight: "260px", display: "block" }} />
+                </div>
+              )}
+            </form>
+
+            <div className="grid-3" style={{ gap: "1.25rem" }}>
+              {media.map((item) => {
+                const isVid = item.kind === "video" || /\.(mp4|webm|mov)(\?|$)/i.test(item.url) || item.url.startsWith("blob:");
+                return (
+                  <div key={item.id} style={{ border: "1px solid var(--rule)", overflow: "hidden", background: "var(--canvas)" }}>
+                    <div style={{ aspectRatio: "16 / 10", background: "var(--obsidian)" }}>
+                      {isVid ? (
+                        <video src={item.url} controls playsInline preload="metadata" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+                      ) : (
+                        /* eslint-disable-next-line @next/next/no-img-element */
+                        <img src={item.url} alt={item.title} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+                      )}
+                    </div>
+                    <div style={{ padding: "1rem" }}>
+                      <p style={{ fontWeight: 600 }}>{item.title}</p>
+                      <p className="inst-label" style={{ color: "var(--muted)", marginTop: "0.25rem", fontSize: "0.62rem" }}>
+                        {isVid ? "Playable Video" : item.kind}
+                      </p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* 06 ABOUT */}
+        {active === "about" && (
+          <div style={{ maxWidth: "680px" }}>
+            <p className="inst-label" style={{ color: "var(--muted)" }}>Principal Bio</p>
+            <h1 className="section-display" style={{ marginTop: "0.5rem", marginBottom: "2rem" }}>About.</h1>
+            <textarea
+              rows={10}
+              value={settings.aboutText}
+              onChange={(e) => setSettings({ ...settings, aboutText: e.target.value })}
+              className="studio-input"
+            />
+            <button
+              type="button"
+              className="btn-primary"
+              style={{ marginTop: "1.25rem" }}
+              onClick={async () => {
+                try {
+                  await updateSiteSettings({ about_text: settings.aboutText });
+                  flash("About biography saved.");
+                } catch (err) {
+                  flash(err instanceof Error ? err.message : "Failed to save bio.");
+                }
+              }}
+            >
+              Save Biography
+            </button>
+          </div>
+        )}
+
+        {/* 07 NOW */}
+        {active === "now" && (
+          <div>
+            <p className="inst-label" style={{ color: "var(--muted)" }}>Active Mandate</p>
+            <h1 className="section-display" style={{ marginTop: "0.5rem", marginBottom: "2rem" }}>Now.</h1>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!newNowTitle.trim()) return;
+                try {
+                  await upsertNowEntry({
+                    id: `now-${Date.now()}`,
+                    category: newNowCat,
+                    title: newNowTitle.trim(),
+                    note: newNowNote,
+                    priority: nowItems.length + 1,
+                    active: true,
+                  });
+                  setNewNowTitle("");
+                  setNewNowNote("");
+                  await loadAll();
+                  flash("Now entry added.");
+                } catch (err) {
+                  flash(err instanceof Error ? err.message : "Failed to add Now entry.");
+                }
+              }}
+              className="grid-3"
+              style={{ gap: "1rem", marginBottom: "2rem" }}
+            >
+              <input value={newNowCat} onChange={(e) => setNewNowCat(e.target.value)} placeholder="Category" className="studio-input" />
+              <input value={newNowTitle} onChange={(e) => setNewNowTitle(e.target.value)} placeholder="Current focus title" className="studio-input" required />
+              <input value={newNowNote} onChange={(e) => setNewNowNote(e.target.value)} placeholder="Short note" className="studio-input" />
+              <button type="submit" className="btn-primary">+ Add Focus</button>
+            </form>
+
+            <div style={{ borderTop: "1px solid var(--rule)" }}>
+              {nowItems.map((it) => (
+                <div key={it.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "1rem", padding: "1rem 0", borderBottom: "1px solid var(--rule)" }}>
+                  <div>
+                    <p style={{ fontWeight: 600 }}>{it.title}</p>
+                    <p className="inst-label" style={{ color: "var(--muted)", fontSize: "0.62rem" }}>{it.category} · {it.note}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      try {
+                        await deleteNowEntry(it.id);
+                        await loadAll();
+                        flash("Entry removed.");
+                      } catch (err) {
+                        flash(err instanceof Error ? err.message : "Failed to delete.");
+                      }
+                    }}
+                    className="btn-outline"
+                    style={{ padding: "0.4rem 0.85rem" }}
+                  >
+                    Remove
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* 08 HOMEPAGE */}
+        {active === "homepage" && (
+          <div style={{ maxWidth: "560px" }}>
+            <p className="inst-label" style={{ color: "var(--muted)" }}>Section Visibility</p>
+            <h1 className="section-display" style={{ marginTop: "0.5rem", marginBottom: "2rem" }}>Homepage.</h1>
+            <div style={{ borderTop: "1px solid var(--rule)" }}>
+              {(Object.keys(settings.homepageSections) as (keyof HomepageSections)[]).map((key) => {
+                const on = settings.homepageSections[key];
+                return (
+                  <div key={key} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "1.1rem 0", borderBottom: "1px solid var(--rule)" }}>
+                    <span className="inst-label">{key}</span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setSettings({
+                          ...settings,
+                          homepageSections: { ...settings.homepageSections, [key]: !on },
+                        })
+                      }
+                      className={on ? "btn-primary" : "btn-outline"}
+                      style={{ padding: "0.45rem 0.9rem" }}
+                    >
+                      {on ? "Visible" : "Hidden"}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+            <button
+              type="button"
+              className="btn-primary"
+              style={{ marginTop: "1.5rem" }}
+              onClick={async () => {
+                try {
+                  await updateSiteSettings({ homepage_sections: settings.homepageSections });
+                  flash("Homepage section configuration saved.");
+                } catch (err) {
+                  flash(err instanceof Error ? err.message : "Failed to save homepage config.");
+                }
+              }}
+            >
+              Save Homepage Config
+            </button>
+          </div>
+        )}
+
+        {/* 09 ENQUIRIES */}
+        {active === "enquiries" && (
+          <div>
+            <p className="inst-label" style={{ color: "var(--muted)" }}>Private Office Inbox</p>
+            <h1 className="section-display" style={{ marginTop: "0.5rem", marginBottom: "2rem" }}>Enquiries.</h1>
+            {enquiries.length === 0 ? (
+              <p style={{ color: "var(--muted)" }}>No enquiries logged yet. Submissions from <code>/contact</code> appear here.</p>
+            ) : (
+              <div style={{ borderTop: "1px solid var(--rule)" }}>
+                {enquiries.map((q) => (
+                  <div key={q.id} style={{ padding: "1.25rem 0", borderBottom: "1px solid var(--rule)", display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: "1rem" }}>
+                    <div style={{ maxWidth: "600px" }}>
+                      <p className="inst-label" style={{ color: "var(--muted)", fontSize: "0.64rem" }}>{q.enquiryType} · {q.email}</p>
+                      <p style={{ fontWeight: 600, marginTop: "0.3rem" }}>{q.name} {q.organization ? `(${q.organization})` : ""}</p>
+                      <p style={{ fontSize: "0.9rem", color: "var(--ink-soft)", marginTop: "0.4rem" }}>{q.message}</p>
+                    </div>
+                    <select
+                      value={q.status}
+                      onChange={async (e) => {
+                        const status = e.target.value as Enquiry["status"];
+                        try {
+                          await updateEnquiryStatus(q.id, status);
+                          await loadAll();
+                          flash(`Marked as ${status}.`);
+                        } catch (err) {
+                          flash(err instanceof Error ? err.message : "Update failed.");
+                        }
+                      }}
+                      className="studio-input"
+                      style={{ width: "140px", height: "42px" }}
+                    >
+                      <option value="new">New</option>
+                      <option value="reviewed">Reviewed</option>
+                      <option value="archived">Archived</option>
+                    </select>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* 10 SETTINGS */}
+        {active === "settings" && (
+          <div style={{ maxWidth: "620px", display: "flex", flexDirection: "column", gap: "1.25rem" }}>
+            <p className="inst-label" style={{ color: "var(--muted)" }}>Global Configuration</p>
+            <h1 className="section-display" style={{ marginBottom: "0.75rem" }}>Settings.</h1>
+            <input value={settings.heroHeadline} onChange={(e) => setSettings({ ...settings, heroHeadline: e.target.value })} placeholder="Hero Wordmark" className="studio-input" />
+            <input value={settings.siteTagline} onChange={(e) => setSettings({ ...settings, siteTagline: e.target.value })} placeholder="Tagline" className="studio-input" />
+            <input value={settings.socials.githubUrl} onChange={(e) => setSettings({ ...settings, socials: { ...settings.socials, githubUrl: e.target.value } })} placeholder="GitHub URL" className="studio-input" />
+            <input value={settings.socials.twitterUrl} onChange={(e) => setSettings({ ...settings, socials: { ...settings.socials, twitterUrl: e.target.value } })} placeholder="X / Twitter URL" className="studio-input" />
+            <input value={settings.socials.telegramUrl} onChange={(e) => setSettings({ ...settings, socials: { ...settings.socials, telegramUrl: e.target.value } })} placeholder="Telegram URL" className="studio-input" />
+            <input value={settings.socials.linkedinUrl} onChange={(e) => setSettings({ ...settings, socials: { ...settings.socials, linkedinUrl: e.target.value } })} placeholder="LinkedIn URL" className="studio-input" />
+            <button
+              type="button"
+              className="btn-primary"
+              style={{ width: "fit-content" }}
+              onClick={async () => {
+                try {
+                  await updateSiteSettings({
+                    hero_headline: settings.heroHeadline,
+                    site_tagline: settings.siteTagline,
+                    github_url: settings.socials.githubUrl,
+                    twitter_url: settings.socials.twitterUrl,
+                    telegram_url: settings.socials.telegramUrl,
+                    linkedin_url: settings.socials.linkedinUrl,
+                  });
+                  flash("Settings saved.");
+                } catch (err) {
+                  flash(err instanceof Error ? err.message : "Failed to save settings.");
+                }
+              }}
+            >
+              Save Settings
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

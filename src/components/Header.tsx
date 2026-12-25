@@ -1,151 +1,357 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import type { SocialLinks } from "@/lib/supabase";
+import CrestMark from "./CrestMark";
+import { BRAND, FULL_INDEX_NAV, PRIMARY_NAV } from "@/lib/site";
+import type { SocialLinks } from "@/lib/types";
 
 export default function Header({ socials }: { socials?: SocialLinks }) {
   const pathname = usePathname();
-  const router = useRouter();
-  const isHome = pathname === "/";
-  const [activeSection, setActiveSection] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
+  const [lagosTime, setLagosTime] = useState("WAT");
+
+  // Hide public header inside /studio CMS
+  const isStudio = pathname.startsWith("/studio");
 
   useEffect(() => {
-    if (!isHome) {
-      setActiveSection("");
-      return;
-    }
-
-    const handleScroll = () => {
-      const sections = ["about", "projects", "contact"];
-      const scrollPos = window.scrollY + 160;
-
-      for (const sectionId of sections) {
-        const el = document.getElementById(sectionId);
-        if (el) {
-          const top = el.offsetTop;
-          const height = el.offsetHeight;
-          if (scrollPos >= top && scrollPos < top + height) {
-            setActiveSection(sectionId);
-            return;
-          }
-        }
-      }
-
-      if (window.scrollY < 100) {
-        setActiveSection("");
+    const updateClock = () => {
+      try {
+        const formatted = new Intl.DateTimeFormat("en-GB", {
+          timeZone: BRAND.timezone,
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: false,
+        }).format(new Date());
+        setLagosTime(`LAGOS · ${formatted} WAT`);
+      } catch {
+        setLagosTime("LAGOS · WAT");
       }
     };
+    updateClock();
+    const timer = setInterval(updateClock, 30000);
+    return () => clearInterval(timer);
+  }, []);
 
-    window.addEventListener("scroll", handleScroll);
-    handleScroll();
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, [isHome]);
-
-  const handleNavClick = (e: React.MouseEvent<HTMLAnchorElement>, targetId: string) => {
-    setMenuOpen(false); // Close mobile drawer on selection
-    if (isHome) {
-      e.preventDefault();
-      const el = document.getElementById(targetId);
-      if (el) {
-        el.scrollIntoView({ behavior: "smooth" });
-      }
+  useEffect(() => {
+    if (menuOpen) {
+      document.body.style.overflow = "hidden";
     } else {
-      e.preventDefault();
-      router.push(`/#${targetId}`);
+      document.body.style.overflow = "";
     }
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [menuOpen]);
+
+  if (isStudio) return null;
+
+  const openTerminal = () => {
+    window.dispatchEvent(new CustomEvent("mendez:terminal-toggle"));
   };
 
   return (
-    <header className="header">
-      <div className="container header-container">
-        <Link 
-          href="/" 
-          onClick={() => setMenuOpen(false)}
-          style={{ fontFamily: "var(--font-display)", fontSize: "1.3rem", fontWeight: 700, color: "var(--text-primary)", letterSpacing: "-0.01em", zIndex: 201 }}
-        >
-          Mendez<span style={{ color: "var(--accent)" }}>.</span>
-        </Link>
-        
-        {/* Animated Burger Button for Mobile viewports */}
-        <button
-          className={`burger-btn ${menuOpen ? "open" : ""}`}
-          onClick={() => setMenuOpen(!menuOpen)}
-          aria-label="Toggle navigation menu"
-        >
-          <span className="burger-line" />
-          <span className="burger-line" />
-          <span className="burger-line" />
-        </button>
-
-        <nav className={`nav-links ${menuOpen ? "open" : ""}`}>
-          <a
-            href="#about"
-            onClick={(e) => handleNavClick(e, "about")}
-            className={`nav-link ${activeSection === "about" ? "active" : ""}`}
-          >
-            About
-          </a>
-          <a
-            href="#projects"
-            onClick={(e) => handleNavClick(e, "projects")}
-            className={`nav-link ${activeSection === "projects" ? "active" : ""}`}
-          >
-            Projects
-          </a>
-          <a
-            href="#contact"
-            onClick={(e) => handleNavClick(e, "contact")}
-            className={`nav-link ${activeSection === "contact" ? "active" : ""}`}
-          >
-            Contact
-          </a>
-
-          {/* Social Links */}
-          <div className="social-links" style={{ gap: "0.6rem", margin: "0 0.75rem", display: "inline-flex" }}>
-            {socials?.twitterUrl && (
-              <a href={socials.twitterUrl} target="_blank" rel="noopener noreferrer" className="social-icon-btn" aria-label="Twitter" style={{ width: "28px", height: "28px" }}>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ width: "13px", height: "13px" }}>
-                  <path d="M22 4s-.7 2.1-2 3.4c1.6 10-9.4 17.3-18 11.6 2.2.1 4.4-.6 6-2C3 15.5.5 9.6 3 5c2.2 2.6 5.6 4.1 9 4-.9-4.2 4-6.6 7-3.8 1.1 0 3-1.2 3-1.2z" />
-                </svg>
-              </a>
-            )}
-            {socials?.telegramUrl && (
-              <a href={socials.telegramUrl} target="_blank" rel="noopener noreferrer" className="social-icon-btn" aria-label="Telegram" style={{ width: "28px", height: "28px" }}>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ width: "13px", height: "13px" }}>
-                  <path d="M22 2L11 13" />
-                  <path d="M22 2l-7 20-4-9-9-4 20-7z" />
-                </svg>
-              </a>
-            )}
-            {socials?.githubUrl && (
-              <a href={socials.githubUrl} target="_blank" rel="noopener noreferrer" className="social-icon-btn" aria-label="GitHub" style={{ width: "28px", height: "28px" }}>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ width: "13px", height: "13px" }}>
-                  <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" />
-                  <path d="M9 18c-4.51 2-5-2-7-2" />
-                </svg>
-              </a>
-            )}
-          </div>
-
+    <>
+      <header className="site-header">
+        <div className="shell header-inner">
           <Link
-            href="/admin"
-            className="nav-link"
+            href="/"
             onClick={() => setMenuOpen(false)}
             style={{
-              fontSize: "0.8rem",
-              border: "1px solid rgba(201, 168, 76, 0.25)",
-              padding: "0.35rem 0.9rem",
-              borderRadius: "100px",
-              color: "var(--accent)"
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "0.85rem",
+              flexShrink: 0,
+            }}
+            aria-label="Mendez Home"
+          >
+            <CrestMark size={30} className="crest-alive" />
+            <span style={{ lineHeight: 1 }}>
+              <span
+                style={{
+                  display: "block",
+                  fontSize: "0.82rem",
+                  fontWeight: 700,
+                  letterSpacing: "0.26em",
+                  textTransform: "uppercase",
+                }}
+              >
+                {BRAND.name}
+              </span>
+              <span
+                className="inst-label"
+                style={{
+                  display: "block",
+                  fontSize: "0.62rem",
+                  color: "var(--muted)",
+                  marginTop: "0.2rem",
+                }}
+              >
+                {BRAND.officeLabel}
+              </span>
+            </span>
+          </Link>
+
+          <nav className="header-nav" aria-label="Primary navigation">
+            {PRIMARY_NAV.map((item) => {
+              const active =
+                pathname === item.href || pathname.startsWith(`${item.href}/`);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className="inst-label header-link"
+                  data-active={active ? "true" : "false"}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
+          </nav>
+
+          <div style={{ display: "flex", alignItems: "center", gap: "0.65rem" }}>
+            <button
+              type="button"
+              onClick={openTerminal}
+              className="btn-outline"
+              style={{ padding: "0.6rem 0.9rem" }}
+              title="Open Command Terminal (Ctrl+K or `)"
+            >
+              &gt;_ Cmd
+            </button>
+            <Link
+              href="/contact"
+              className="btn-primary"
+              style={{ padding: "0.6rem 1.1rem" }}
+            >
+              Enquiries
+            </Link>
+            <button
+              type="button"
+              onClick={() => setMenuOpen(true)}
+              className="btn-outline"
+              style={{ padding: "0.6rem 0.95rem" }}
+              aria-label="Open full navigation index"
+            >
+              Index
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Full-Screen Obsidian Index Overlay */}
+      {menuOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Navigation Index"
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 80,
+            background: "var(--obsidian)",
+            color: "var(--obsidian-ink)",
+            display: "flex",
+            flexDirection: "column",
+            justifyContent: "space-between",
+            padding: "2rem clamp(1.25rem, 4vw, 4rem)",
+            overflowY: "auto",
+          }}
+        >
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              borderBottom: "1px solid var(--obsidian-rule)",
+              paddingBottom: "1.25rem",
             }}
           >
-            Admin Portal
-          </Link>
-        </nav>
-      </div>
-    </header>
+            <div style={{ display: "flex", alignItems: "center", gap: "0.9rem" }}>
+              <span className="inst-label">{BRAND.name}</span>
+              <span style={{ color: "var(--obsidian-muted)" }}>/</span>
+              <span className="inst-label" style={{ color: "var(--obsidian-muted)" }}>
+                {lagosTime}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setMenuOpen(false)}
+              className="btn-obs-primary"
+              style={{ padding: "0.55rem 1.1rem" }}
+            >
+              Close
+            </button>
+          </div>
+
+          <div
+            style={{
+              width: "100%",
+              maxWidth: "1260px",
+              margin: "auto",
+              padding: "2.5rem 0",
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
+              gap: "3rem",
+              alignItems: "end",
+            }}
+          >
+            <div style={{ gridColumn: "span 1" }}>
+              {FULL_INDEX_NAV.map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setMenuOpen(false)}
+                  style={{
+                    display: "flex",
+                    alignItems: "baseline",
+                    justifyContent: "space-between",
+                    padding: "0.75rem 0",
+                    borderBottom: "1px solid var(--obsidian-rule)",
+                    transition: "padding-left 220ms var(--ease-exec)",
+                  }}
+                >
+                  <span
+                    className="font-display"
+                    style={{ fontSize: "clamp(2.2rem, 5vw, 4.2rem)" }}
+                  >
+                    {item.label}
+                  </span>
+                  <span className="inst-label" style={{ color: "var(--obsidian-muted)" }}>
+                    {item.index}
+                  </span>
+                </Link>
+              ))}
+            </div>
+
+            <div style={{ display: "flex", flexDirection: "column", gap: "1.75rem" }}>
+              <div
+                style={{
+                  borderTop: "1px solid var(--obsidian-rule)",
+                  paddingTop: "1.25rem",
+                }}
+              >
+                <p className="inst-label" style={{ color: "var(--obsidian-muted)" }}>
+                  Holding Ecosystem
+                </p>
+                <p
+                  style={{
+                    fontSize: "1.1rem",
+                    letterSpacing: "0.14em",
+                    textTransform: "uppercase",
+                    marginTop: "0.5rem",
+                  }}
+                >
+                  {BRAND.ecosystem}
+                </p>
+                <p
+                  style={{
+                    fontSize: "0.85rem",
+                    color: "var(--obsidian-muted)",
+                    marginTop: "0.5rem",
+                  }}
+                >
+                  HAFNIR · Empire Talent Global · MZ CLUB · Future Initiatives
+                </p>
+              </div>
+
+              {socials && (
+                <div
+                  style={{
+                    borderTop: "1px solid var(--obsidian-rule)",
+                    paddingTop: "1.25rem",
+                    display: "flex",
+                    flexWrap: "wrap",
+                    gap: "1rem",
+                  }}
+                >
+                  {socials.twitterUrl && (
+                    <a
+                      href={socials.twitterUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inst-label"
+                      style={{ color: "var(--obsidian-ink)" }}
+                    >
+                      X / Twitter ↗
+                    </a>
+                  )}
+                  {socials.githubUrl && (
+                    <a
+                      href={socials.githubUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inst-label"
+                      style={{ color: "var(--obsidian-ink)" }}
+                    >
+                      GitHub ↗
+                    </a>
+                  )}
+                  {socials.telegramUrl && (
+                    <a
+                      href={socials.telegramUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inst-label"
+                      style={{ color: "var(--obsidian-ink)" }}
+                    >
+                      Telegram ↗
+                    </a>
+                  )}
+                  {socials.linkedinUrl && (
+                    <a
+                      href={socials.linkedinUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inst-label"
+                      style={{ color: "var(--obsidian-ink)" }}
+                    >
+                      LinkedIn ↗
+                    </a>
+                  )}
+                </div>
+              )}
+
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuOpen(false);
+                  openTerminal();
+                }}
+                className="inst-label"
+                style={{
+                  background: "none",
+                  border: 0,
+                  textAlign: "left",
+                  cursor: "pointer",
+                  color: "var(--obsidian-ink)",
+                  textDecoration: "underline",
+                  textUnderlineOffset: "4px",
+                }}
+              >
+                Open Command Terminal (&gt;_ Cmd) →
+              </button>
+            </div>
+          </div>
+
+          <div
+            style={{
+              borderTop: "1px solid var(--obsidian-rule)",
+              paddingTop: "1.25rem",
+              display: "flex",
+              flexWrap: "wrap",
+              justifyContent: "space-between",
+              gap: "0.75rem",
+              color: "var(--obsidian-muted)",
+            }}
+            className="inst-label"
+          >
+            <span>{BRAND.name} — Personal Brand Platform</span>
+            <span>{BRAND.location}</span>
+          </div>
+        </div>
+      )}
+    </>
   );
 }

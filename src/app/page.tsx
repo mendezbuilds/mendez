@@ -1,373 +1,1103 @@
-import Link from "next/link";
 import Image from "next/image";
-import ParticleField from "@/components/ParticleField";
-import GlassObject from "@/components/GlassObject";
-import SpotlightCard from "@/components/SpotlightCard";
-import ThreeDCardIcon from "@/components/ThreeDCardIcon";
-import Marquee from "@/components/Marquee";
-import ContactForm from "@/components/ContactForm";
-import CountUp from "@/components/CountUp";
-import ScrollReveal from "@/components/ScrollReveal";
-import Typewriter from "@/components/Typewriter";
-import Footer from "@/components/Footer";
-import HeroAvatar from "@/components/HeroAvatar";
-import AboutStory from "@/components/AboutStory";
-import { getProjects, getAboutStory, getAvatarUrl, getSocialLinks } from "@/lib/supabase";
-import { getStats } from "@/lib/projectsData";
+import Link from "next/link";
+import Reveal from "@/components/Reveal";
+import CrestMark from "@/components/CrestMark";
+import { BRAND } from "@/lib/site";
+import {
+  getJournalEntries,
+  getNowEntries,
+  getProjects,
+  getSiteSettings,
+  getVentures,
+} from "@/lib/supabase";
+import { fetchGitHubRepos } from "@/lib/github";
 
-export const revalidate = 0; // Always pull fresh data on requests
+export const revalidate = 60;
 
 export default async function HomePage() {
-  const projects = await getProjects();
-  const aboutStory = await getAboutStory();
-  const avatarUrl = await getAvatarUrl();
-  const stats = getStats(projects);
-  const socials = await getSocialLinks();
-  const hasSocials = socials.githubUrl || socials.twitterUrl || socials.linkedinUrl || socials.telegramUrl;
+  const [settings, nowItems, ventures, projects, journal, ghRepos] =
+    await Promise.all([
+      getSiteSettings(),
+      getNowEntries(),
+      getVentures(false),
+      getProjects(),
+      getJournalEntries(false),
+      fetchGitHubRepos(false),
+    ]);
 
-  const featuredProject = projects.find((p) => p.featured) || projects[0];
-  const otherProjects = projects.filter((p) => p.slug !== featuredProject?.slug);
-
-  const aboutParagraphs = aboutStory.split("\n\n").filter((p) => p.trim() !== "");
-
-  const SKILLS = [
-    "Solidity",
-    "Next.js",
-    "TypeScript",
-    "Viem / Wagmi",
-    "Ethers.js",
-    "PostgreSQL",
-    "Hardhat / Foundry",
-    "Rust",
-    "Go",
-    "React",
-    "Node.js",
-    "Web3 Integration",
-  ];
+  const flagship = ventures.find((v) => v.isFlagship) || ventures[0];
+  const otherVentures = ventures.filter((v) => v.slug !== flagship?.slug);
+  const vis = settings.homepageSections;
 
   return (
-    <div style={{ position: "relative" }}>
-      {/* 1. Hero Section */}
-      <section className="hero-section bg-hero grid-bg" id="top">
-        <ParticleField />
-        
-        <div className="container hero-layout">
-          <div className="hero-text-side">
-            <span className="small-label" style={{ display: "block", marginBottom: "1rem" }}>
-              Open to new projects
+    <div>
+      {/* A. HERO — Fixed Above-the-Fold Wayne Enterprises Composition */}
+      <section className="band-light" style={{ paddingTop: "2.25rem", paddingBottom: "3.5rem" }}>
+        <div className="shell">
+          <div
+            className="hero-step-1"
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: "1rem",
+              paddingBottom: "1.5rem",
+              borderBottom: "1px solid var(--rule)",
+            }}
+          >
+            <div style={{ display: "inline-flex", alignItems: "center", gap: "0.7rem" }}>
+              <span
+                className="pulse-dot"
+                style={{
+                  width: "7px",
+                  height: "7px",
+                  background: "var(--ink)",
+                  display: "inline-block",
+                }}
+              />
+              <span className="inst-label" style={{ color: "var(--ink)" }}>
+                Personal Brand &amp; Holding Group
+              </span>
+            </div>
+            <span className="inst-label" style={{ color: "var(--muted)" }}>
+              {BRAND.location} · {BRAND.ecosystem}
             </span>
-            
-            <HeroAvatar defaultUrl={avatarUrl} />
-
-            <h1 className="title-lg">
-              <Typewriter text="Mendez" speed={150} />
-            </h1>
-
-            <p className="body-text hero-bio">
-              I build web3 infrastructure and on-chain systems for DAOs, NFT projects, and DeFi communities.
-            </p>
-
-            <div className="hero-ctas">
-              <a href="#projects" className="btn-outlined">
-                View Projects
-              </a>
-              <a href="#contact" className="btn-filled">
-                Hire Me
-              </a>
-            </div>
           </div>
 
-          <div className="hero-graphic-side float-element">
-            <GlassObject />
+          <div className="hero-grid" style={{ paddingTop: "clamp(2rem, 4.5vw, 3.5rem)" }}>
+            <div style={{ minWidth: 0 }}>
+              <p className="inst-label hero-step-1" style={{ color: "var(--muted)", marginBottom: "0.75rem" }}>
+                The Office of
+              </p>
+              <h1 className="hero-wordmark hero-step-2" style={{ color: "var(--ink)" }}>
+                {settings.heroHeadline || BRAND.name}
+              </h1>
+              <p
+                className="font-display hero-step-3"
+                style={{
+                  fontSize: "clamp(1.75rem, 3.4vw, 2.75rem)",
+                  marginTop: "1.75rem",
+                  lineHeight: 1.08,
+                  maxWidth: "560px",
+                }}
+              >
+                {settings.siteTagline || BRAND.tagline}
+              </p>
+              <p
+                className="hero-step-3"
+                style={{
+                  marginTop: "1.25rem",
+                  color: "var(--ink-soft)",
+                  fontSize: "1rem",
+                  maxWidth: "520px",
+                  lineHeight: 1.65,
+                }}
+              >
+                An independent principal operating across ventures, software, AI, Web3,
+                financial markets, media, and the growing ecosystem of{" "}
+                <strong style={{ color: "var(--ink)", fontWeight: 600 }}>
+                  {BRAND.ecosystem}
+                </strong>
+                .
+              </p>
+              <div
+                className="hero-step-4"
+                style={{
+                  marginTop: "2rem",
+                  display: "flex",
+                  flexWrap: "wrap",
+                  gap: "0.8rem",
+                }}
+              >
+                <Link href="/ventures" className="btn-primary">
+                  Explore Holdings →
+                </Link>
+                <Link href="/about" className="btn-outline">
+                  The Principal
+                </Link>
+                <Link href="/work" className="btn-outline">
+                  Archive &amp; GitHub
+                </Link>
+              </div>
+            </div>
+
+            {/* Real Monochrome Tower Plate Framed Directly Above the Fold */}
+            <div className="hero-step-4 hero-plate-frame">
+              <Image
+                src="/images/hero-architecture.jpg"
+                alt="Monochrome brutalist holding tower facade"
+                fill
+                priority
+                sizes="(max-width: 960px) 100vw, 44vw"
+                style={{ objectFit: "cover", objectPosition: "center" }}
+              />
+              <div
+                style={{
+                  position: "absolute",
+                  inset: 0,
+                  background:
+                    "linear-gradient(to top, rgba(11,11,12,0.72) 0%, rgba(11,11,12,0.08) 55%, rgba(11,11,12,0.22) 100%)",
+                  padding: "1.25rem",
+                  display: "flex",
+                  flexDirection: "column",
+                  justifyContent: "space-between",
+                  color: "var(--obsidian-ink)",
+                }}
+              >
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    opacity: 0.8,
+                  }}
+                  className="inst-label"
+                >
+                  <span>Plate 01</span>
+                  <CrestMark size={20} />
+                </div>
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "flex-end",
+                    gap: "1rem",
+                  }}
+                  className="inst-label"
+                >
+                  <span>{BRAND.name} Tower Study</span>
+                  <span style={{ color: "var(--obsidian-muted)" }}>6.52° N · 3.38° E</span>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* Partner Logo Marquee Scrolling Strip */}
-      <Marquee />
-
-      {/* 2. About Section */}
-      <section className="section-padding bg-about" id="about" style={{ borderTop: "1px solid rgba(255, 255, 255, 0.05)" }}>
-        <div className="container" style={{ maxWidth: "800px" }}>
-          <ScrollReveal className="reveal-hidden">
-            <div className="section-header">
-              <span className="small-label" style={{ display: "block", marginBottom: "0.75rem" }}>About me</span>
-              <h2 className="title-md section-header-line" style={{ marginTop: 0 }}>
-                My background
-              </h2>
-            </div>
-          </ScrollReveal>
-
-          <AboutStory defaultStory={aboutStory} />
+      {/* Subtle Continuous Monochrome Discipline Ticker */}
+      <div className="marquee-band" aria-hidden="true">
+        <div className="marquee-track inst-label" style={{ color: "var(--ink-soft)" }}>
+          {[
+            "MENDEZ EMPIRE",
+            "PRODUCT ENGINEERING",
+            "AI & AUTOMATION",
+            "WEB3 & DEFI",
+            "FINANCIAL MARKETS",
+            "BRAND PARTNERSHIPS",
+            "HAFNIR",
+            "GODOT & INTERACTIVE",
+            "MENDEZ EMPIRE",
+            "PRODUCT ENGINEERING",
+            "AI & AUTOMATION",
+            "WEB3 & DEFI",
+            "FINANCIAL MARKETS",
+            "BRAND PARTNERSHIPS",
+            "HAFNIR",
+            "GODOT & INTERACTIVE",
+          ].map((label, i) => (
+            <span key={i} style={{ display: "inline-flex", alignItems: "center", gap: "2.5rem" }}>
+              <span>{label}</span>
+              <span style={{ opacity: 0.3 }}>·</span>
+            </span>
+          ))}
         </div>
-      </section>
+      </div>
 
-      {/* 3. Featured Project Section */}
-      <section className="section-padding bg-hero grid-bg" id="projects" style={{ borderTop: "1px solid rgba(255, 255, 255, 0.05)" }}>
-        <div className="container">
-          <ScrollReveal className="reveal-hidden">
-            <div className="section-header" style={{ marginBottom: "3.5rem" }}>
-              <h2 className="title-md section-header-line" style={{ marginTop: 0 }}>
-                Selected Work
-              </h2>
-            </div>
-          </ScrollReveal>
+      {/* B. Current Focus (Obsidian Band) */}
+      {vis.now && (
+        <section className="band-obsidian" style={{ padding: "clamp(4.5rem, 8vw, 7.5rem) 0" }}>
+          <div className="shell">
+            <Reveal>
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
+                  gap: "3rem",
+                  alignItems: "start",
+                }}
+              >
+                <div style={{ maxWidth: "340px" }}>
+                  <p className="inst-label" style={{ color: "var(--obsidian-muted)" }}>
+                    01 / Active Mandate
+                  </p>
+                  <h2 className="section-display" style={{ marginTop: "0.9rem" }}>
+                    Current<br />Focus.
+                  </h2>
+                  <Link
+                    href="/now"
+                    className="inst-label"
+                    style={{
+                      display: "inline-block",
+                      marginTop: "2rem",
+                      textDecoration: "underline",
+                      textUnderlineOffset: "5px",
+                      color: "var(--obsidian-ink)",
+                    }}
+                  >
+                    View full /now ledger →
+                  </Link>
+                </div>
 
-          {featuredProject ? (
-            <ScrollReveal className="reveal-hidden" delay={100}>
-              <SpotlightCard className="featured-project-card shimmer-wrapper">
-                <div className="featured-layout">
-                  <div className="featured-video-container" style={{ position: "relative" }}>
-                    {featuredProject.videoUrl ? (
-                      <video
-                        src={featuredProject.videoUrl}
-                        poster={featuredProject.thumbnailUrl || undefined}
-                        autoPlay
-                        loop
-                        muted
-                        playsInline
-                        className="project-card-video"
-                      />
-                    ) : (
-                      <div
-                        style={{
-                          display: "flex",
-                          flexDirection: "column",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          width: "100%",
-                          height: "100%",
-                          background: "#080808",
-                          padding: "2rem",
-                        }}
-                      >
-                        <h4 className="title-sm" style={{ fontSize: "1.1rem", opacity: 0.8 }}>
-                          {featuredProject.title}
-                        </h4>
-                      </div>
+                <div
+                  style={{
+                    gridColumn: "span 2",
+                    borderTop: "1px solid var(--obsidian-rule)",
+                  }}
+                >
+                  {nowItems.slice(0, 5).map((item, idx) => (
+                    <div
+                      key={item.id}
+                      style={{
+                        display: "grid",
+                        gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))",
+                        gap: "0.6rem 1.5rem",
+                        alignItems: "baseline",
+                        padding: "1.6rem 0",
+                        borderBottom: "1px solid var(--obsidian-rule)",
+                      }}
+                    >
+                      <span className="inst-label" style={{ color: "var(--obsidian-muted)" }}>
+                        0{idx + 1} · {item.category}
+                      </span>
+                      <span className="font-display" style={{ fontSize: "clamp(1.65rem, 2.8vw, 2.2rem)" }}>
+                        {item.title}
+                      </span>
+                      <span style={{ fontSize: "0.88rem", color: "var(--obsidian-muted)" }}>
+                        {item.note}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </Reveal>
+          </div>
+        </section>
+      )}
+
+      {/* C. Personal Introduction */}
+      {vis.intro && (
+        <section className="band-light" style={{ padding: "clamp(5rem, 9vw, 8.5rem) 0" }}>
+          <div className="shell">
+            <Reveal>
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "minmax(0, 1fr) minmax(0, 2.6fr)",
+                  gap: "2.5rem",
+                  alignItems: "start",
+                }}
+              >
+                <div>
+                  <p className="inst-label" style={{ color: "var(--muted)" }}>
+                    02 / Identity
+                  </p>
+                  <p
+                    style={{
+                      marginTop: "0.9rem",
+                      fontSize: "0.85rem",
+                      color: "var(--muted)",
+                      lineHeight: 1.65,
+                    }}
+                  >
+                    <strong style={{ color: "var(--ink)" }}>{BRAND.name}</strong> is the
+                    individual.{" "}
+                    <strong style={{ color: "var(--ink)" }}>{BRAND.ecosystem}</strong> is
+                    the holding ecosystem of companies and initiatives.
+                  </p>
+                </div>
+
+                <div>
+                  <h2
+                    className="font-display-upright"
+                    style={{
+                      fontSize: "clamp(1.95rem, 4vw, 3.35rem)",
+                      lineHeight: 1.18,
+                      color: "var(--ink)",
+                    }}
+                  >
+                    Companies are rarely built in a single lane. This platform unites
+                    entrepreneurship, software, AI, markets, Web3, and perspective —
+                    under one unmistakable name.
+                  </h2>
+
+                  <div
+                    className="grid-4"
+                    style={{
+                      marginTop: "3rem",
+                      borderTop: "1px solid var(--rule)",
+                      borderLeft: "1px solid var(--rule)",
+                    }}
+                  >
+                    {["Ventures", "Technology & AI", "Markets & Web3", "Media & Ideas"].map(
+                      (pillar) => (
+                        <div
+                          key={pillar}
+                          className="inst-label"
+                          style={{
+                            padding: "1.25rem",
+                            borderRight: "1px solid var(--rule)",
+                            borderBottom: "1px solid var(--rule)",
+                          }}
+                        >
+                          {pillar}
+                        </div>
+                      )
                     )}
                   </div>
-                  
-                  <div className="featured-content">
-                    <div>
-                      <div style={{ display: "inline-flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.5rem" }}>
-                        <ThreeDCardIcon shape="octahedron" />
-                        <span className="small-label" style={{ fontSize: "0.8rem", verticalAlign: "middle" }}>Active Case Study</span>
-                      </div>
-                      <h3 className="title-sm" style={{ fontSize: "1.6rem" }}>
-                        {featuredProject.title}
-                      </h3>
-                      <p className="body-text" style={{ marginTop: "1.2rem", fontSize: "1rem" }}>
-                        {featuredProject.oneLiner}
-                      </p>
+
+                  <Link
+                    href="/about"
+                    className="inst-label"
+                    style={{
+                      display: "inline-block",
+                      marginTop: "2.25rem",
+                      textDecoration: "underline",
+                      textUnderlineOffset: "5px",
+                    }}
+                  >
+                    Read the full profile (/about) →
+                  </Link>
+                </div>
+              </div>
+            </Reveal>
+          </div>
+        </section>
+      )}
+
+      {/* D. Mendez Empire Holdings */}
+      {vis.ventures && flagship && (
+        <section className="band-pure" style={{ padding: "clamp(5rem, 9vw, 8rem) 0" }}>
+          <div className="shell">
+            <Reveal>
+              <div
+                style={{
+                  display: "flex",
+                  flexWrap: "wrap",
+                  alignItems: "flex-end",
+                  justifyContent: "space-between",
+                  gap: "1.5rem",
+                  marginBottom: "3.25rem",
+                }}
+              >
+                <div>
+                  <p className="inst-label" style={{ color: "var(--muted)" }}>
+                    03 / Parent Holding Ecosystem
+                  </p>
+                  <h2 className="section-display" style={{ marginTop: "0.75rem" }}>
+                    {BRAND.ecosystem}.
+                  </h2>
+                </div>
+                <Link href="/ventures" className="btn-outline">
+                  View All Holdings →
+                </Link>
+              </div>
+
+              {/* Flagship Venture Plate: HAFNIR */}
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))",
+                  border: "1px solid var(--ink)",
+                  background: "var(--obsidian)",
+                  color: "var(--obsidian-ink)",
+                  marginBottom: "2.5rem",
+                  overflow: "hidden",
+                }}
+              >
+                <div
+                  style={{
+                    position: "relative",
+                    minHeight: "340px",
+                    borderRight: "1px solid var(--obsidian-rule)",
+                    overflow: "hidden",
+                  }}
+                >
+                  <Image
+                    src={flagship.coverUrl || "/images/hafnir-monolith.jpg"}
+                    alt={flagship.name}
+                    fill
+                    sizes="(max-width: 900px) 100vw, 55vw"
+                    style={{ objectFit: "cover" }}
+                  />
+                  <div
+                    style={{
+                      position: "absolute",
+                      inset: 0,
+                      padding: "2rem",
+                      display: "flex",
+                      flexDirection: "column",
+                      justifyContent: "space-between",
+                      background:
+                        "linear-gradient(to top, rgba(11,11,12,0.8) 0%, rgba(11,11,12,0.12) 60%)",
+                    }}
+                  >
+                    <div
+                      className="inst-label"
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        color: "var(--obsidian-muted)",
+                      }}
+                    >
+                      <span>Division 01 · Flagship</span>
+                      <span>{BRAND.ecosystem}</span>
                     </div>
-                    
-                    <div>
-                      <div className="card-stack" style={{ marginBottom: "1.5rem" }}>
-                        {featuredProject.stack.slice(0, 4).map((tech) => (
-                          <span key={tech} className="tag-pill">
-                            {tech}
-                          </span>
-                        ))}
-                      </div>
-                      <Link href={`/projects/${featuredProject.slug}`} className="arrow-link" style={{ marginTop: 0 }}>
-                        View project <span>→</span>
-                      </Link>
-                    </div>
+                    <p
+                      className="font-display"
+                      style={{ fontSize: "clamp(3.2rem, 8vw, 6.2rem)" }}
+                    >
+                      {flagship.name}
+                    </p>
                   </div>
                 </div>
-              </SpotlightCard>
-            </ScrollReveal>
-          ) : (
-            <div className="body-text" style={{ padding: "4rem 0", textAlign: "center" }}>
-              Loading portfolio case studies...
-            </div>
-          )}
 
-          {/* 4. All Projects Grid */}
-          {otherProjects.length > 0 && (
-            <div style={{ marginTop: "5rem" }}>
-              <ScrollReveal className="reveal-hidden">
-                <h3 className="title-sm" style={{ marginBottom: "2.5rem" }}>
-                  More case studies
-                </h3>
-              </ScrollReveal>
+                <div
+                  style={{
+                    padding: "clamp(2rem, 4vw, 3rem)",
+                    display: "flex",
+                    flexDirection: "column",
+                    justifyContent: "space-between",
+                    gap: "2.25rem",
+                  }}
+                >
+                  <div>
+                    <p className="inst-label" style={{ color: "var(--obsidian-muted)" }}>
+                      {flagship.category}
+                    </p>
+                    <h3
+                      style={{
+                        fontSize: "1.75rem",
+                        fontWeight: 600,
+                        marginTop: "0.75rem",
+                        letterSpacing: "-0.02em",
+                      }}
+                    >
+                      {flagship.name}
+                    </h3>
+                    <p
+                      style={{
+                        marginTop: "1rem",
+                        color: "var(--obsidian-muted)",
+                        fontSize: "0.95rem",
+                        lineHeight: 1.7,
+                      }}
+                    >
+                      {flagship.summary}
+                    </p>
+                  </div>
 
-              <div className="grid-2">
-                {otherProjects.map((project, idx) => (
-                  <ScrollReveal key={project.slug} delay={idx * 150} className="reveal-hidden">
-                    <Link href={`/projects/${project.slug}`} style={{ display: "block", height: "100%" }}>
-                      <SpotlightCard className="project-card shimmer-wrapper">
-                        {project.thumbnailUrl && (
-                          <div style={{ position: "relative", width: "100%", height: "160px", marginBottom: "1.5rem", borderRadius: "8px", overflow: "hidden" }}>
-                            <Image src={project.thumbnailUrl} alt={project.title} fill style={{ objectFit: "cover" }} />
-                          </div>
-                        )}
-                        <div>
-                          <div className="card-title-row" style={{ display: "flex", alignItems: "center", gap: "0.5rem", justifyContent: "space-between", flexWrap: "wrap" }}>
-                            <div style={{ display: "flex", alignItems: "center" }}>
-                              <ThreeDCardIcon shape={idx % 2 === 0 ? "cube" : "tetrahedron"} />
-                              <h4 className="title-sm" style={{ fontSize: "1.25rem" }}>
-                                {project.title}
-                              </h4>
-                            </div>
-                            <div style={{ display: "inline-flex", alignItems: "center", gap: "0.4rem" }}>
-                              <span style={{ width: "6px", height: "6px", borderRadius: "50%", backgroundColor: "var(--accent)", display: "inline-block" }} />
-                              <span className="small-label" style={{ fontSize: "0.75rem" }}>{project.status.replace("-", " ")}</span>
-                            </div>
-                          </div>
-                          <p className="body-text" style={{ fontSize: "0.95rem", marginTop: "0.5rem" }}>
-                            {project.oneLiner}
-                          </p>
-                        </div>
-
-                        <div>
-                          <div className="card-stack" style={{ marginBottom: "1.5rem" }}>
-                            {project.stack.slice(0, 3).map((tech) => (
-                              <span key={tech} className="tag-pill">
-                                {tech}
-                              </span>
-                            ))}
-                          </div>
-                          
-                          <div className="arrow-link" style={{ marginTop: 0 }}>
-                            View project <span>→</span>
-                          </div>
-                        </div>
-                      </SpotlightCard>
-                    </Link>
-                  </ScrollReveal>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-      </section>
-
-      {/* 5. Stack / Skills Section */}
-      <section className="section-padding bg-stack" style={{ borderTop: "1px solid rgba(255, 255, 255, 0.05)" }}>
-        <div className="container">
-          <ScrollReveal className="reveal-hidden">
-            <div className="section-header" style={{ textAlign: "center", marginBottom: "4rem" }}>
-              <span className="small-label" style={{ display: "block", marginBottom: "0.75rem" }}>What I work with</span>
-              <h2 className="title-md section-header-line" style={{ marginTop: 0 }}>
-                Technical stack
-              </h2>
-            </div>
-          </ScrollReveal>
-
-          <ScrollReveal className="reveal-hidden" delay={100}>
-            <div className="skills-container">
-              {SKILLS.map((skill) => (
-                <span key={skill} className="skill-tag">
-                  {skill}
-                </span>
-              ))}
-            </div>
-          </ScrollReveal>
-        </div>
-      </section>
-
-      {/* 6. Stats Strip */}
-      <section className="stats-strip bg-stats">
-        <div className="container">
-          <div className="stats-grid">
-            <div className="float-element float-delay-1" style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ width: "28px", height: "28px", color: "var(--accent)", marginBottom: "0.8rem" }}>
-                <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
-              </svg>
-              <div className="stat-number">
-                <CountUp end={stats.projectsShipped} suffix="+" />
-              </div>
-              <div className="stat-label">Projects Shipped</div>
-            </div>
-            <div className="float-element float-delay-2" style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ width: "28px", height: "28px", color: "var(--accent)", marginBottom: "0.8rem" }}>
-                <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" />
-                <line x1="4" y1="22" x2="4" y2="15" />
-              </svg>
-              <div className="stat-number">
-                <CountUp end={stats.phasesCompleted} />
-              </div>
-              <div className="stat-label">Phases Completed</div>
-            </div>
-            <div className="float-element float-delay-3" style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ width: "28px", height: "28px", color: "var(--accent)", marginBottom: "0.8rem" }}>
-                <path d="M12 2L2 7l10 5 10-5-10-5z" />
-                <path d="M2 17l10 5 10-5" />
-                <path d="M2 12l10 5 10-5" />
-              </svg>
-              <div className="stat-number">
-                <CountUp end={stats.contractsDeployed} />
-              </div>
-              <div className="stat-label">Smart Contracts Deployed</div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 7. Contact / Hire Me Section */}
-      <section className="contact-section-wrapper" id="contact">
-        <div className="container section-padding contact-section">
-          <ScrollReveal className="reveal-hidden">
-            <span className="small-label" style={{ display: "block", marginBottom: "0.75rem", fontWeight: 600, color: "var(--accent)" }}>Let's build something</span>
-            <h2 className="title-md" style={{ marginTop: 0, marginBottom: "1.5rem" }}>
-              Working on something serious?
-            </h2>
-            <p className="body-text" style={{ maxWidth: "600px", margin: "0 auto 3rem" }}>
-              I'm currently available for new projects. Send a message to discuss scoping, timelines, and how we can bring your on-chain protocol or product to life.
-            </p>
-          </ScrollReveal>
-
-          <ScrollReveal className="reveal-hidden" delay={150}>
-            {/* Dark Brand Contact Form */}
-            <ContactForm />
-            
-            {/* Social Links Row */}
-            {hasSocials && (
-              <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "1.5rem", marginTop: "4.5rem" }}>
-                <span className="small-label" style={{ fontSize: "0.85rem", opacity: 0.6 }}>Or connect via socials</span>
-                <div className="social-links" style={{ gap: "1.2rem", display: "flex" }}>
-                  {socials.githubUrl && (
-                    <a href={socials.githubUrl} target="_blank" rel="noopener noreferrer" className="social-icon-btn" aria-label="GitHub" style={{ width: "40px", height: "40px" }}>
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ width: "18px", height: "18px" }}>
-                        <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" />
-                        <path d="M9 18c-4.51 2-5-2-7-2" />
-                      </svg>
-                    </a>
-                  )}
-                  {socials.twitterUrl && (
-                    <a href={socials.twitterUrl} target="_blank" rel="noopener noreferrer" className="social-icon-btn" aria-label="Twitter" style={{ width: "40px", height: "40px" }}>
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ width: "18px", height: "18px" }}>
-                        <path d="M22 4s-.7 2.1-2 3.4c1.6 10-9.4 17.3-18 11.6 2.2.1 4.4-.6 6-2C3 15.5.5 9.6 3 5c2.2 2.6 5.6 4.1 9 4-.9-4.2 4-6.6 7-3.8 1.1 0 3-1.2 3-1.2z" />
-                      </svg>
-                    </a>
-                  )}
-                  {socials.linkedinUrl && (
-                    <a href={socials.linkedinUrl} target="_blank" rel="noopener noreferrer" className="social-icon-btn" aria-label="LinkedIn" style={{ width: "40px", height: "40px" }}>
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ width: "18px", height: "18px" }}>
-                        <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z" />
-                        <rect x="2" y="9" width="4" height="12" />
-                        <circle cx="4" cy="4" r="2" />
-                      </svg>
-                    </a>
-                  )}
-                  {socials.telegramUrl && (
-                    <a href={socials.telegramUrl} target="_blank" rel="noopener noreferrer" className="social-icon-btn" aria-label="Telegram" style={{ width: "40px", height: "40px" }}>
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ width: "18px", height: "18px" }}>
-                        <path d="M22 2L11 13" />
-                        <path d="M22 2l-7 20-4-9-9-4 20-7z" />
-                      </svg>
-                    </a>
-                  )}
+                  <Link
+                    href={`/ventures/${flagship.slug}`}
+                    className="btn-obs-primary"
+                    style={{ width: "fit-content" }}
+                  >
+                    Open {flagship.name} Dossier →
+                  </Link>
                 </div>
               </div>
-            )}
-          </ScrollReveal>
+
+              {/* Remaining Holdings Rows */}
+              <div style={{ borderTop: "1px solid var(--rule)" }}>
+                {otherVentures.map((v, i) => (
+                  <Link
+                    key={v.slug}
+                    href={`/ventures/${v.slug}`}
+                    className="division-row"
+                  >
+                    <span className="inst-label row-muted">0{i + 2}</span>
+                    <span className="font-display" style={{ fontSize: "clamp(1.75rem, 3vw, 2.35rem)" }}>
+                      {v.name}
+                    </span>
+                    <span className="row-muted" style={{ fontSize: "0.94rem" }}>
+                      {v.summary}
+                    </span>
+                    <span className="inst-label row-muted">
+                      {v.status} →
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            </Reveal>
+          </div>
+        </section>
+      )}
+
+      {/* E. Selected Work + Live GitHub Sync Preview */}
+      {vis.work && (
+        <section className="band-light" style={{ padding: "clamp(5rem, 9vw, 8rem) 0" }}>
+          <div className="shell">
+            <Reveal>
+              <div
+                style={{
+                  display: "flex",
+                  flexWrap: "wrap",
+                  alignItems: "flex-end",
+                  justifyContent: "space-between",
+                  gap: "1.5rem",
+                  marginBottom: "3rem",
+                }}
+              >
+                <div>
+                  <p className="inst-label" style={{ color: "var(--muted)" }}>
+                    04 / Selected Archive · {ghRepos.length} Live GitHub Repos Synced
+                  </p>
+                  <h2 className="section-display" style={{ marginTop: "0.75rem" }}>
+                    Work &amp; Builds.
+                  </h2>
+                </div>
+                <Link href="/work" className="btn-outline">
+                  Full Archive &amp; Godot Lab →
+                </Link>
+              </div>
+
+              <div style={{ borderTop: "1px solid var(--rule)" }}>
+                {projects.slice(0, 3).map((p, idx) => (
+                  <Link
+                    key={p.slug}
+                    href={`/projects/${p.slug}`}
+                    className="division-row"
+                  >
+                    <span className="inst-label row-muted">0{idx + 1}</span>
+                    <span className="font-display" style={{ fontSize: "clamp(1.75rem, 3vw, 2.35rem)" }}>
+                      {p.title}
+                    </span>
+                    <span className="row-muted" style={{ fontSize: "0.94rem" }}>
+                      {p.oneLiner}
+                    </span>
+                    <span className="inst-label row-muted">
+                      {p.status.replace(/-/g, " ")} →
+                    </span>
+                  </Link>
+                ))}
+
+                {ghRepos.slice(0, 3).map((repo, idx) => (
+                  <Link
+                    key={repo.id}
+                    href={`/projects/${encodeURIComponent(repo.name)}`}
+                    className="division-row"
+                  >
+                    <span className="inst-label row-muted">
+                      GH{idx + 1}
+                    </span>
+                    <span className="font-display" style={{ fontSize: "clamp(1.65rem, 2.8vw, 2.2rem)" }}>
+                      {repo.name}
+                    </span>
+                    <span className="row-muted" style={{ fontSize: "0.92rem" }}>
+                      {repo.description}
+                    </span>
+                    <span className="inst-label row-muted">
+                      {repo.isPaused ? "Paused / Archived" : "Open Page"} →
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            </Reveal>
+          </div>
+        </section>
+      )}
+
+      {/* F. Capabilities & How We Work (Client-Converting Section) */}
+      <section className="band-pure" style={{ padding: "clamp(5rem, 9vw, 8rem) 0" }}>
+        <div className="shell">
+          <Reveal>
+            <div
+              style={{
+                display: "flex",
+                flexWrap: "wrap",
+                alignItems: "flex-end",
+                justifyContent: "space-between",
+                gap: "1.5rem",
+                marginBottom: "3.25rem",
+              }}
+            >
+              <div>
+                <p className="inst-label" style={{ color: "var(--muted)" }}>
+                  05 / Working Together
+                </p>
+                <h2 className="section-display" style={{ marginTop: "0.75rem" }}>
+                  Capabilities.
+                </h2>
+              </div>
+              <Link href="/contact" className="btn-primary">
+                Discuss a Scope →
+              </Link>
+            </div>
+
+            <div
+              className="grid-2"
+              style={{
+                gap: 0,
+                borderTop: "1px solid var(--rule)",
+                borderLeft: "1px solid var(--rule)",
+              }}
+            >
+              {[
+                {
+                  index: "01",
+                  title: "Product & Full-Stack Systems",
+                  body: "End-to-end architecture for web applications, platforms, client portals, dashboards, and Supabase/PostgreSQL backends — built to ship in production, not as disposable mockups.",
+                  deliverables: "Next.js · TypeScript · APIs · CMS · Deployment",
+                },
+                {
+                  index: "02",
+                  title: "Web3, On-Chain & Access Systems",
+                  body: "Token-gated access protocols, wallet verification hubs, smart contract integrations, and DeFi interfaces engineered with clean security boundaries.",
+                  deliverables: "Solidity · Viem / Wagmi · Multi-Chain Verification",
+                },
+                {
+                  index: "03",
+                  title: "AI, Automation & Interactive Builds",
+                  body: "Applied AI workflows, internal operations tooling, data pipelines, and interactive software experiments — including Godot prototypes and custom engines.",
+                  deliverables: "Automation · AI Agents · Tooling · Godot",
+                },
+                {
+                  index: "04",
+                  title: "Ventures, Strategy & Brand Partnerships",
+                  body: "Selective collaborations with founders and brands on product direction, paid media/marketing campaigns, positioning, and long-horizon partnerships under Mendez Empire.",
+                  deliverables: "Advisory · Brand Campaigns · Partnerships",
+                },
+              ].map((cap) => (
+                <div key={cap.index} className="cap-card">
+                  <div>
+                    <p className="inst-label cap-muted" style={{ fontSize: "0.64rem" }}>
+                      {cap.index} / Engagement Track
+                    </p>
+                    <h3
+                      className="font-display"
+                      style={{ fontSize: "clamp(1.75rem, 2.8vw, 2.3rem)", marginTop: "0.85rem" }}
+                    >
+                      {cap.title}
+                    </h3>
+                    <p
+                      className="cap-muted"
+                      style={{ marginTop: "0.9rem", fontSize: "0.94rem", lineHeight: 1.75 }}
+                    >
+                      {cap.body}
+                    </p>
+                  </div>
+                  <p className="inst-label cap-muted" style={{ fontSize: "0.64rem" }}>
+                    {cap.deliverables}
+                  </p>
+                </div>
+              ))}
+            </div>
+
+            {/* 3-Step Execution Standard */}
+            <div
+              className="grid-3"
+              style={{
+                marginTop: "3.5rem",
+                paddingTop: "2.5rem",
+                borderTop: "1px solid var(--rule)",
+                gap: "2.5rem",
+              }}
+            >
+              {[
+                {
+                  step: "PHASE 01",
+                  title: "Scope & Alignment",
+                  desc: "Clarify objectives, constraints, deliverables, and timeline upfront — no vague promises or creeping ambiguity.",
+                },
+                {
+                  step: "PHASE 02",
+                  title: "Phased Execution",
+                  desc: "Software and creative deliverables ship in clear, reviewable milestones with proactive communication throughout.",
+                },
+                {
+                  step: "PHASE 03",
+                  title: "Handover & Scale",
+                  desc: "Clean repositories, documentation, security checks, and scalable foundations built to outlast launch day.",
+                },
+              ].map((item) => (
+                <div key={item.step}>
+                  <p className="inst-label" style={{ color: "var(--muted)", fontSize: "0.64rem" }}>
+                    {item.step}
+                  </p>
+                  <p className="font-display" style={{ fontSize: "1.6rem", marginTop: "0.5rem" }}>
+                    {item.title}
+                  </p>
+                  <p style={{ fontSize: "0.9rem", color: "var(--ink-soft)", marginTop: "0.55rem", lineHeight: 1.7 }}>
+                    {item.desc}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </Reveal>
         </div>
       </section>
 
-      <Footer socials={socials} />
+      {/* Public Trading Ledger Preview Band */}
+      <section className="band-obsidian" style={{ padding: "clamp(4.5rem, 8vw, 7rem) 0" }}>
+        <div className="shell">
+          <Reveal>
+            <div
+              style={{
+                display: "flex",
+                flexWrap: "wrap",
+                alignItems: "flex-end",
+                justifyContent: "space-between",
+                gap: "2rem",
+              }}
+            >
+              <div style={{ maxWidth: "620px" }}>
+                <p className="inst-label" style={{ color: "var(--obsidian-muted)" }}>
+                  06 / Live Market Accountability
+                </p>
+                <h2 className="section-display" style={{ marginTop: "0.75rem" }}>
+                  Public Trading<br />Journal.
+                </h2>
+                <p
+                  style={{
+                    marginTop: "1.1rem",
+                    color: "var(--obsidian-muted)",
+                    lineHeight: 1.7,
+                  }}
+                >
+                  Transparent documentation of buys, sells, entry levels, SL, TP, whether
+                  each trade hit target or stop, chart screenshots, and recap videos —
+                  logged directly from <code>/studio</code>.
+                </p>
+              </div>
+              <Link href="/trading" className="btn-obs-primary">
+                Open Trading Ledger →
+              </Link>
+            </div>
+          </Reveal>
+        </div>
+      </section>
+
+      {/* G. Beyond the Office */}
+      {vis.beyond && (
+        <section className="band-light" style={{ padding: "clamp(5rem, 9vw, 8rem) 0" }}>
+          <div className="shell">
+            <Reveal>
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
+                  gap: "2rem",
+                  alignItems: "end",
+                  marginBottom: "3.5rem",
+                }}
+              >
+                <div>
+                  <p className="inst-label" style={{ color: "var(--muted)" }}>
+                    06 / Beyond the Office
+                  </p>
+                  <h2 className="section-display" style={{ marginTop: "0.75rem" }}>
+                    Private Life<br />&amp; Pursuits.
+                  </h2>
+                </div>
+                <p style={{ color: "var(--ink-soft)", lineHeight: 1.7, maxWidth: "460px" }}>
+                  Markets, deep inquiry, game builds in Godot, visual taste, and the
+                  curiosities that sit behind the ventures.
+                </p>
+              </div>
+
+              <div
+                className="grid-4"
+                style={{
+                  borderTop: "1px solid var(--rule)",
+                  borderLeft: "1px solid var(--rule)",
+                }}
+              >
+                <div
+                  className="media-plate"
+                  style={{
+                    position: "relative",
+                    padding: "2rem",
+                    aspectRatio: "3 / 4",
+                    borderRight: "1px solid var(--rule)",
+                    borderBottom: "1px solid var(--rule)",
+                    overflow: "hidden",
+                    display: "flex",
+                    flexDirection: "column",
+                    justifyContent: "space-between",
+                    color: "var(--obsidian-ink)",
+                    background: "var(--obsidian)",
+                  }}
+                >
+                  <Image
+                    src="/images/markets-horizon.jpg"
+                    alt="Monochrome steel towers in mist representing capital markets"
+                    fill
+                    className="media-plate-img"
+                    sizes="(max-width: 640px) 100vw, 25vw"
+                    style={{ objectFit: "cover", opacity: 0.72 }}
+                  />
+                  <div
+                    style={{
+                      position: "absolute",
+                      inset: 0,
+                      background:
+                        "linear-gradient(to top, rgba(11,11,12,0.88) 0%, rgba(11,11,12,0.18) 65%)",
+                    }}
+                  />
+                  <span className="inst-label" style={{ position: "relative", zIndex: 1 }}>
+                    I. Markets
+                  </span>
+                  <div style={{ position: "relative", zIndex: 1 }}>
+                    <p className="font-display" style={{ fontSize: "1.65rem" }}>
+                      Capital &amp; Macro
+                    </p>
+                    <p style={{ fontSize: "0.82rem", color: "var(--obsidian-muted)", marginTop: "0.35rem" }}>
+                      Financial markets &amp; disciplined positioning.
+                    </p>
+                  </div>
+                </div>
+
+                <div
+                  style={{
+                    padding: "2rem",
+                    aspectRatio: "3 / 4",
+                    borderRight: "1px solid var(--rule)",
+                    borderBottom: "1px solid var(--rule)",
+                    background: "var(--obsidian)",
+                    color: "var(--obsidian-ink)",
+                    display: "flex",
+                    flexDirection: "column",
+                    justifyContent: "space-between",
+                  }}
+                >
+                  <span className="inst-label" style={{ color: "var(--obsidian-muted)" }}>
+                    II. Research
+                  </span>
+                  <svg viewBox="0 0 240 140" fill="none" style={{ width: "100%" }} aria-hidden="true">
+                    <ellipse cx="120" cy="70" rx="82" ry="26" stroke="currentColor" strokeOpacity="0.32" transform="rotate(-16 120 70)" />
+                    <ellipse cx="120" cy="70" rx="82" ry="26" stroke="currentColor" strokeOpacity="0.32" transform="rotate(20 120 70)" />
+                    <circle cx="120" cy="70" r="6" fill="currentColor" />
+                  </svg>
+                  <div>
+                    <p className="font-display" style={{ fontSize: "1.65rem" }}>
+                      Deep Inquiry
+                    </p>
+                    <p style={{ fontSize: "0.82rem", color: "var(--obsidian-muted)", marginTop: "0.35rem" }}>
+                      AI, automation &amp; emerging systems.
+                    </p>
+                  </div>
+                </div>
+
+                <div
+                  className="media-plate"
+                  style={{
+                    position: "relative",
+                    padding: "2rem",
+                    aspectRatio: "3 / 4",
+                    borderRight: "1px solid var(--rule)",
+                    borderBottom: "1px solid var(--rule)",
+                    overflow: "hidden",
+                    display: "flex",
+                    flexDirection: "column",
+                    justifyContent: "space-between",
+                    color: "var(--obsidian-ink)",
+                    background: "var(--obsidian)",
+                  }}
+                >
+                  <Image
+                    src="/images/empire-boardroom.jpg"
+                    alt="Minimalist luxury executive boardroom"
+                    fill
+                    className="media-plate-img"
+                    sizes="(max-width: 640px) 100vw, 25vw"
+                    style={{ objectFit: "cover", opacity: 0.72 }}
+                  />
+                  <div
+                    style={{
+                      position: "absolute",
+                      inset: 0,
+                      background:
+                        "linear-gradient(to top, rgba(11,11,12,0.88) 0%, rgba(11,11,12,0.18) 65%)",
+                    }}
+                  />
+                  <span className="inst-label" style={{ position: "relative", zIndex: 1 }}>
+                    III. Taste
+                  </span>
+                  <div style={{ position: "relative", zIndex: 1 }}>
+                    <p className="font-display" style={{ fontSize: "1.65rem" }}>
+                      Lifestyle &amp; Design
+                    </p>
+                    <p style={{ fontSize: "0.82rem", color: "var(--obsidian-muted)", marginTop: "0.35rem" }}>
+                      Architecture, aesthetics &amp; creative direction.
+                    </p>
+                  </div>
+                </div>
+
+                <Link
+                  href="/media"
+                  className="media-plate"
+                  style={{
+                    position: "relative",
+                    padding: "2rem",
+                    aspectRatio: "3 / 4",
+                    borderRight: "1px solid var(--rule)",
+                    borderBottom: "1px solid var(--rule)",
+                    overflow: "hidden",
+                    display: "flex",
+                    flexDirection: "column",
+                    justifyContent: "space-between",
+                    color: "var(--obsidian-ink)",
+                    background: "var(--obsidian)",
+                  }}
+                >
+                  <Image
+                    src="/images/archive-corridor.jpg"
+                    alt="Concrete architectural gallery corridor"
+                    fill
+                    className="media-plate-img"
+                    sizes="(max-width: 640px) 100vw, 25vw"
+                    style={{ objectFit: "cover", opacity: 0.72 }}
+                  />
+                  <div
+                    style={{
+                      position: "absolute",
+                      inset: 0,
+                      background:
+                        "linear-gradient(to top, rgba(11,11,12,0.85) 0%, rgba(11,11,12,0.2) 60%)",
+                    }}
+                  />
+                  <span className="inst-label" style={{ position: "relative", zIndex: 1 }}>
+                    IV. Media
+                  </span>
+                  <div style={{ position: "relative", zIndex: 1 }}>
+                    <p className="font-display" style={{ fontSize: "1.65rem" }}>
+                      Visual Record &amp; Video →
+                    </p>
+                    <p style={{ fontSize: "0.82rem", color: "var(--obsidian-muted)", marginTop: "0.35rem" }}>
+                      Photography, playable films &amp; appearances.
+                    </p>
+                  </div>
+                </Link>
+              </div>
+            </Reveal>
+          </div>
+        </section>
+      )}
+
+      {/* G. Journal */}
+      {vis.journal && (
+        <section className="band-light" style={{ padding: "clamp(5rem, 9vw, 8rem) 0" }}>
+          <div className="shell">
+            <Reveal>
+              <div
+                style={{
+                  display: "flex",
+                  flexWrap: "wrap",
+                  alignItems: "flex-end",
+                  justifyContent: "space-between",
+                  gap: "1.5rem",
+                  marginBottom: "3rem",
+                }}
+              >
+                <div>
+                  <p className="inst-label" style={{ color: "var(--muted)" }}>
+                    06 / Publications
+                  </p>
+                  <h2 className="section-display" style={{ marginTop: "0.75rem" }}>
+                    Journal.
+                  </h2>
+                </div>
+                <Link href="/journal" className="btn-outline">
+                  All Entries →
+                </Link>
+              </div>
+
+              <div
+                className="grid-3"
+                style={{
+                  borderTop: "1px solid var(--rule)",
+                  borderLeft: "1px solid var(--rule)",
+                }}
+              >
+                {journal.slice(0, 3).map((entry) => (
+                  <Link
+                    key={entry.slug}
+                    href={`/journal/${entry.slug}`}
+                    style={{
+                      padding: "2.25rem",
+                      borderRight: "1px solid var(--rule)",
+                      borderBottom: "1px solid var(--rule)",
+                      display: "flex",
+                      flexDirection: "column",
+                      justifyContent: "space-between",
+                      gap: "2.5rem",
+                      background: "var(--canvas-pure)",
+                    }}
+                  >
+                    <div>
+                      <p className="inst-label" style={{ color: "var(--muted)" }}>
+                        {entry.category} · {entry.readingTime}
+                      </p>
+                      <h3
+                        className="font-display"
+                        style={{
+                          fontSize: "clamp(1.6rem, 2.5vw, 2.15rem)",
+                          marginTop: "1.1rem",
+                          lineHeight: 1.08,
+                        }}
+                      >
+                        {entry.title}
+                      </h3>
+                      <p
+                        style={{
+                          marginTop: "0.9rem",
+                          fontSize: "0.9rem",
+                          color: "var(--muted)",
+                          lineHeight: 1.65,
+                        }}
+                      >
+                        {entry.excerpt}
+                      </p>
+                    </div>
+                    <span className="inst-label">Read Entry →</span>
+                  </Link>
+                ))}
+              </div>
+            </Reveal>
+          </div>
+        </section>
+      )}
+
+      {/* H. Direct Desk Closing */}
+      <section className="band-obsidian" style={{ padding: "clamp(5.5rem, 11vw, 9.5rem) 0" }}>
+        <div className="shell">
+          <Reveal>
+            <p className="inst-label" style={{ color: "var(--obsidian-muted)" }}>
+              07 / Direct Desk
+            </p>
+            <h2
+              className="hero-wordmark"
+              style={{
+                marginTop: "1.25rem",
+                fontSize: "clamp(3.2rem, 11vw, 8.8rem)",
+                color: "var(--obsidian-ink)",
+              }}
+            >
+              Let&apos;s talk<br />business.
+            </h2>
+            <p
+              style={{
+                marginTop: "2rem",
+                color: "var(--obsidian-muted)",
+                fontSize: "1.05rem",
+                maxWidth: "560px",
+                lineHeight: 1.7,
+              }}
+            >
+              For strategic partnerships, paid marketing, brand deals, venture
+              collaborations, media appearances, or select builds.
+            </p>
+            <div style={{ marginTop: "2.75rem", display: "flex", flexWrap: "wrap", gap: "0.9rem" }}>
+              <Link href="/contact" className="btn-obs-primary">
+                Open Private Enquiries →
+              </Link>
+              <Link href="/ventures" className="btn-obs-outline">
+                Explore {BRAND.ecosystem}
+              </Link>
+            </div>
+          </Reveal>
+        </div>
+      </section>
     </div>
   );
 }
