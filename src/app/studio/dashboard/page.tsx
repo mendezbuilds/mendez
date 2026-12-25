@@ -232,7 +232,7 @@ export default function StudioDashboardPage() {
   }
 
   return (
-    <div style={{ display: "grid", gridTemplateColumns: "260px minmax(0, 1fr)", minHeight: "100vh" }}>
+    <div className="studio-shell">
       {/* Obsidian Sidebar */}
       <aside
         style={{
@@ -267,7 +267,7 @@ export default function StudioDashboardPage() {
             </div>
           </div>
 
-          <nav style={{ marginTop: "1.25rem", display: "flex", flexDirection: "column", gap: "0.25rem" }}>
+          <nav className="studio-nav">
             {MODULES.map((m) => {
               const on = active === m.key;
               return (
@@ -307,7 +307,7 @@ export default function StudioDashboardPage() {
       </aside>
 
       {/* Main Workspace */}
-      <div style={{ background: "var(--canvas-pure)", padding: "clamp(2rem, 4vw, 3.5rem)", overflowX: "auto" }}>
+      <div className="studio-main">
         {!isSupabaseConfigured && (
           <div
             style={{

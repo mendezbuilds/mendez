@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import Reveal from "@/components/Reveal";
+import HeroParallax from "@/components/HeroParallax";
 import CrestMark from "@/components/CrestMark";
 import { BRAND } from "@/lib/site";
 import {
@@ -123,7 +124,7 @@ export default async function HomePage() {
             </div>
 
             {/* Real Monochrome Tower Plate Framed Directly Above the Fold */}
-            <div className="hero-step-4 hero-plate-frame">
+            <HeroParallax className="hero-step-4 hero-plate-frame">
               <Image
                 src="/images/hero-architecture.jpg"
                 alt="Monochrome brutalist holding tower facade"
@@ -170,7 +171,7 @@ export default async function HomePage() {
                   <span style={{ color: "var(--obsidian-muted)" }}>6.52° N · 3.38° E</span>
                 </div>
               </div>
-            </div>
+            </HeroParallax>
           </div>
         </div>
       </section>
@@ -209,14 +210,7 @@ export default async function HomePage() {
         <section className="band-obsidian" style={{ padding: "clamp(4.5rem, 8vw, 7.5rem) 0" }}>
           <div className="shell">
             <Reveal>
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
-                  gap: "3rem",
-                  alignItems: "start",
-                }}
-              >
+              <div className="split-now">
                 <div style={{ maxWidth: "340px" }}>
                   <p className="inst-label" style={{ color: "var(--obsidian-muted)" }}>
                     01 / Active Mandate
@@ -239,12 +233,7 @@ export default async function HomePage() {
                   </Link>
                 </div>
 
-                <div
-                  style={{
-                    gridColumn: "span 2",
-                    borderTop: "1px solid var(--obsidian-rule)",
-                  }}
-                >
+                <div style={{ borderTop: "1px solid var(--obsidian-rule)", minWidth: 0 }}>
                   {nowItems.slice(0, 5).map((item, idx) => (
                     <div
                       key={item.id}
@@ -280,14 +269,7 @@ export default async function HomePage() {
         <section className="band-light" style={{ padding: "clamp(5rem, 9vw, 8.5rem) 0" }}>
           <div className="shell">
             <Reveal>
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "minmax(0, 1fr) minmax(0, 2.6fr)",
-                  gap: "2.5rem",
-                  alignItems: "start",
-                }}
-              >
+              <div className="split-identity">
                 <div>
                   <p className="inst-label" style={{ color: "var(--muted)" }}>
                     02 / Identity
@@ -394,25 +376,8 @@ export default async function HomePage() {
               </div>
 
               {/* Flagship Venture Plate: HAFNIR */}
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))",
-                  border: "1px solid var(--ink)",
-                  background: "var(--obsidian)",
-                  color: "var(--obsidian-ink)",
-                  marginBottom: "2.5rem",
-                  overflow: "hidden",
-                }}
-              >
-                <div
-                  style={{
-                    position: "relative",
-                    minHeight: "340px",
-                    borderRight: "1px solid var(--obsidian-rule)",
-                    overflow: "hidden",
-                  }}
-                >
+              <div className="flagship-grid">
+                <div className="flagship-media">
                   <Image
                     src={flagship.coverUrl || "/images/hafnir-monolith.jpg"}
                     alt={flagship.name}
@@ -802,22 +767,7 @@ export default async function HomePage() {
                   borderLeft: "1px solid var(--rule)",
                 }}
               >
-                <div
-                  className="media-plate"
-                  style={{
-                    position: "relative",
-                    padding: "2rem",
-                    aspectRatio: "3 / 4",
-                    borderRight: "1px solid var(--rule)",
-                    borderBottom: "1px solid var(--rule)",
-                    overflow: "hidden",
-                    display: "flex",
-                    flexDirection: "column",
-                    justifyContent: "space-between",
-                    color: "var(--obsidian-ink)",
-                    background: "var(--obsidian)",
-                  }}
-                >
+                <div className="media-plate pursuit-card" style={{ color: "var(--obsidian-ink)", background: "var(--obsidian)" }}>
                   <Image
                     src="/images/markets-horizon.jpg"
                     alt="Monochrome steel towers in mist representing capital markets"
@@ -847,19 +797,7 @@ export default async function HomePage() {
                   </div>
                 </div>
 
-                <div
-                  style={{
-                    padding: "2rem",
-                    aspectRatio: "3 / 4",
-                    borderRight: "1px solid var(--rule)",
-                    borderBottom: "1px solid var(--rule)",
-                    background: "var(--obsidian)",
-                    color: "var(--obsidian-ink)",
-                    display: "flex",
-                    flexDirection: "column",
-                    justifyContent: "space-between",
-                  }}
-                >
+                <div className="pursuit-card" style={{ background: "var(--obsidian)", color: "var(--obsidian-ink)" }}>
                   <span className="inst-label" style={{ color: "var(--obsidian-muted)" }}>
                     II. Research
                   </span>
@@ -878,22 +816,7 @@ export default async function HomePage() {
                   </div>
                 </div>
 
-                <div
-                  className="media-plate"
-                  style={{
-                    position: "relative",
-                    padding: "2rem",
-                    aspectRatio: "3 / 4",
-                    borderRight: "1px solid var(--rule)",
-                    borderBottom: "1px solid var(--rule)",
-                    overflow: "hidden",
-                    display: "flex",
-                    flexDirection: "column",
-                    justifyContent: "space-between",
-                    color: "var(--obsidian-ink)",
-                    background: "var(--obsidian)",
-                  }}
-                >
+                <div className="media-plate pursuit-card" style={{ color: "var(--obsidian-ink)", background: "var(--obsidian)" }}>
                   <Image
                     src="/images/empire-boardroom.jpg"
                     alt="Minimalist luxury executive boardroom"
@@ -923,23 +846,7 @@ export default async function HomePage() {
                   </div>
                 </div>
 
-                <Link
-                  href="/media"
-                  className="media-plate"
-                  style={{
-                    position: "relative",
-                    padding: "2rem",
-                    aspectRatio: "3 / 4",
-                    borderRight: "1px solid var(--rule)",
-                    borderBottom: "1px solid var(--rule)",
-                    overflow: "hidden",
-                    display: "flex",
-                    flexDirection: "column",
-                    justifyContent: "space-between",
-                    color: "var(--obsidian-ink)",
-                    background: "var(--obsidian)",
-                  }}
-                >
+                <Link href="/media" className="media-plate pursuit-card" style={{ color: "var(--obsidian-ink)", background: "var(--obsidian)" }}>
                   <Image
                     src="/images/archive-corridor.jpg"
                     alt="Concrete architectural gallery corridor"

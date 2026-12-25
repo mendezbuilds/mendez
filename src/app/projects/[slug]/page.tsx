@@ -357,16 +357,8 @@ export default async function ProjectDetailPage({
       </section>
 
       <section className="band-pure" style={{ padding: "4.5rem 0 6rem" }}>
-        <div
-          className="shell"
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))",
-            gap: "3.5rem",
-            alignItems: "start",
-          }}
-        >
-          <div style={{ gridColumn: "span 2", display: "flex", flexDirection: "column", gap: "2.5rem", minWidth: 0 }}>
+        <div className="shell split-dossier">
+          <div style={{ display: "flex", flexDirection: "column", gap: "2.5rem", minWidth: 0 }}>
             <div>
               <p className="inst-label" style={{ color: "var(--muted)", marginBottom: "0.9rem" }}>
                 Project Visuals ({ghGallery.length})

@@ -138,9 +138,9 @@ export const DEFAULT_PROJECTS: ProjectRecord[] = [
       { name: "Phase 4: Multi-chain Verification Engine", status: "done" },
       { name: "Phase 5: Discord Role Synchronizer", status: "deferred-paid-addon" },
     ],
-    videoUrl: "https://opfzwdxqbnkqevmmdlrq.supabase.co/storage/v1/object/public/videos/video-1783258249231.mp4",
+    videoUrl: "",
     githubUrl: "https://github.com/mendezbuilds/gatewrx",
-    liveUrl: "https://gatewrx.vercel.app/test-gate",
+    liveUrl: "https://gatewrx.xyz",
     contracts: [
       {
         name: "GatewrxGatedAccess",
@@ -154,7 +154,7 @@ export const DEFAULT_PROJECTS: ProjectRecord[] = [
       },
     ],
     featured: true,
-    thumbnailUrl: "https://opfzwdxqbnkqevmmdlrq.supabase.co/storage/v1/object/public/images/thumb-1783258301552.jpg",
+    thumbnailUrl: "/images/hafnir-monolith.jpg",
   },
 ];
 

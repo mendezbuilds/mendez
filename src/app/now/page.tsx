@@ -41,21 +41,11 @@ export default async function NowPage() {
         <div style={{ maxWidth: "880px", margin: "0 auto", padding: "0 var(--pad-x)" }}>
           <div style={{ borderTop: "1px solid var(--rule)" }}>
             {items.map((item, idx) => (
-              <div
-                key={item.id}
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-                  gap: "1rem 2rem",
-                  padding: "2.25rem 0",
-                  borderBottom: "1px solid var(--rule)",
-                  alignItems: "baseline",
-                }}
-              >
+              <div key={item.id} className="now-ledger-row">
                 <span className="inst-label" style={{ color: "var(--muted)" }}>
                   {String(idx + 1).padStart(2, "0")} · {item.category}
                 </span>
-                <div style={{ gridColumn: "span 2" }}>
+                <div>
                   <h2 className="font-display" style={{ fontSize: "clamp(1.85rem, 3vw, 2.5rem)" }}>
                     {item.title}
                   </h2>

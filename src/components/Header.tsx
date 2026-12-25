@@ -110,11 +110,11 @@ export default function Header({ socials }: { socials?: SocialLinks }) {
             })}
           </nav>
 
-          <div style={{ display: "flex", alignItems: "center", gap: "0.65rem" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "0.55rem", flexShrink: 0 }}>
             <button
               type="button"
               onClick={openTerminal}
-              className="btn-outline"
+              className="btn-outline desktop-action"
               style={{ padding: "0.6rem 0.9rem" }}
               title="Open Command Terminal (Ctrl+K or `)"
             >
@@ -122,7 +122,7 @@ export default function Header({ socials }: { socials?: SocialLinks }) {
             </button>
             <Link
               href="/contact"
-              className="btn-primary"
+              className="btn-primary desktop-action"
               style={{ padding: "0.6rem 1.1rem" }}
             >
               Enquiries
@@ -131,7 +131,7 @@ export default function Header({ socials }: { socials?: SocialLinks }) {
               type="button"
               onClick={() => setMenuOpen(true)}
               className="btn-outline"
-              style={{ padding: "0.6rem 0.95rem" }}
+              style={{ padding: "0.55rem 0.95rem" }}
               aria-label="Open full navigation index"
             >
               Index

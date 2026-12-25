@@ -72,15 +72,7 @@ export default async function VentureDetailPage({
       </section>
 
       <section className="band-pure" style={{ padding: "4.5rem 0 6rem" }}>
-        <div
-          className="shell"
-          style={{
-            display: "grid",
-            gridTemplateColumns: "minmax(0, 1.7fr) minmax(0, 1fr)",
-            gap: "3.5rem",
-            alignItems: "start",
-          }}
-        >
+        <div className="shell split-dossier">
           <div style={{ display: "flex", flexDirection: "column", gap: "2rem" }}>
             <div
               style={{

@@ -150,22 +150,9 @@ export default function TradingJournalClient({
       </div>
 
       {/* Primary Metrics Strip + Live Cumulative R-Curve */}
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(290px, 1fr))",
-          border: "1px solid var(--ink)",
-          background: "var(--canvas-pure)",
-        }}
-      >
+      <div className="trading-top-grid">
         {/* Left: Institutional Performance Matrix */}
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "1fr 1fr",
-            borderRight: "1px solid var(--rule)",
-          }}
-        >
+        <div className="trading-metrics-grid">
           {[
             { label: "Total Executions", value: String(stats.total) },
             { label: "Win Rate", value: stats.winRate === null ? "—" : `${stats.winRate}%` },
@@ -208,7 +195,6 @@ export default function TradingJournalClient({
         {/* Right: Auto-Computed Cumulative Equity Curve */}
         <div
           style={{
-            gridColumn: "span 2",
             padding: "1.5rem 1.75rem",
             display: "flex",
             flexDirection: "column",
@@ -414,16 +400,9 @@ export default function TradingJournalClient({
           </div>
         </div>
       ) : (
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))",
-            gap: "2rem",
-            alignItems: "start",
-          }}
-        >
+        <div className="trading-body-grid">
           {/* Execution Matrix Table */}
-          <div style={{ gridColumn: "span 2", overflowX: "auto", border: "1px solid var(--ink)" }}>
+          <div style={{ overflowX: "auto", border: "1px solid var(--ink)", minWidth: 0 }}>
             <table style={{ width: "100%", borderCollapse: "collapse", minWidth: "620px" }}>
               <thead>
                 <tr

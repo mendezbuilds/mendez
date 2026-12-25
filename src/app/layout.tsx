@@ -4,6 +4,7 @@ import "./globals.css";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import ScrollProgress from "@/components/ScrollProgress";
+import BrandPreloader from "@/components/BrandPreloader";
 import CommandTerminal from "@/components/CommandTerminal";
 import SentinelAgent from "@/components/SentinelAgent";
 import { BRAND, SITE_URL } from "@/lib/site";
@@ -58,7 +59,7 @@ export const metadata: Metadata = {
     description: BRAND.description,
     url: SITE_URL,
     siteName: BRAND.name,
-    images: [{ url: "/images/hero-architecture.jpg", width: 1200, height: 675, alt: BRAND.name }],
+    images: [{ url: "/images/og-banner.jpg", width: 1200, height: 675, alt: BRAND.name }],
     locale: "en_US",
     type: "website",
   },
@@ -67,10 +68,10 @@ export const metadata: Metadata = {
     title: `${BRAND.name} — Personal Brand & Private Office`,
     description: BRAND.description,
     creator: BRAND.handle,
-    images: ["/images/hero-architecture.jpg"],
+    images: ["/images/og-banner.jpg"],
   },
   robots: { index: true, follow: true },
-  icons: { icon: "/favicon.png", apple: "/favicon.png" },
+  icons: { icon: "/icon.svg", apple: "/icon.svg" },
 };
 
 export default async function RootLayout({
@@ -84,6 +85,7 @@ export default async function RootLayout({
       className={`${instrumentSerif.variable} ${plusJakarta.variable} ${ibmPlexMono.variable}`}
     >
       <body>
+        <BrandPreloader />
         <ScrollProgress />
         <div id="site-canvas" style={{ position: "relative", minHeight: "100vh", display: "flex", flexDirection: "column" }}>
           <Header socials={settings.socials} />

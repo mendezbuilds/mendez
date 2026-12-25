@@ -51,8 +51,8 @@ export default async function AboutPage() {
               }}
             >
               <Image
-                src={settings.avatarUrl || "/images/hero-architecture.jpg"}
-                alt="Mendez visual frame"
+                src="/images/hero-architecture.jpg"
+                alt="Mendez architectural monochrome plate"
                 fill
                 sizes="(max-width: 768px) 100vw, 42vw"
                 style={{ objectFit: "cover" }}
