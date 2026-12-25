@@ -120,9 +120,22 @@ export default async function VentureDetailPage({
               <p className="inst-label" style={{ color: "var(--muted)", marginBottom: "0.9rem" }}>
                 Overview &amp; Mandate
               </p>
-              <p style={{ fontSize: "1.02rem", lineHeight: 1.8, color: "var(--ink-soft)", whiteSpace: "pre-wrap" }}>
-                {isPlaceholderDesc && linkedRepo ? linkedRepo.autoSummary : venture.description}
-              </p>
+              {isPlaceholderDesc && linkedRepo && linkedRepo.readmeSummary.length > 0 ? (
+                <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+                  {linkedRepo.readmeSummary.map((line, idx) => (
+                    <p
+                      key={idx}
+                      style={{ fontSize: "1.02rem", lineHeight: 1.8, color: "var(--ink-soft)" }}
+                    >
+                      {line}
+                    </p>
+                  ))}
+                </div>
+              ) : (
+                <p style={{ fontSize: "1.02rem", lineHeight: 1.8, color: "var(--ink-soft)", whiteSpace: "pre-wrap" }}>
+                  {isPlaceholderDesc && linkedRepo ? linkedRepo.autoSummary : venture.description}
+                </p>
+              )}
             </div>
 
             {linkedRepo && linkedRepo.detectedCapabilities.length > 0 && (
@@ -153,6 +166,34 @@ export default async function VentureDetailPage({
                         {String(i + 1).padStart(2, "0")}
                       </span>
                       <span>{cap}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+            {linkedRepo && linkedRepo.recentCommits.length > 0 && (
+              <div>
+                <p className="inst-label" style={{ color: "var(--muted)", marginBottom: "0.9rem" }}>
+                  Recent Shipped Updates
+                </p>
+                <div style={{ borderTop: "1px solid var(--rule)" }}>
+                  {linkedRepo.recentCommits.map((c, idx) => (
+                    <div
+                      key={`${c.date}-${idx}`}
+                      style={{
+                        display: "flex",
+                        flexWrap: "wrap",
+                        justifyContent: "space-between",
+                        gap: "0.5rem 1.5rem",
+                        padding: "0.9rem 0",
+                        borderBottom: "1px solid var(--rule)",
+                        fontSize: "0.92rem",
+                      }}
+                    >
+                      <span>{c.message}</span>
+                      <span className="inst-label" style={{ color: "var(--muted)", fontSize: "0.62rem" }}>
+                        {c.date}
+                      </span>
                     </div>
                   ))}
                 </div>

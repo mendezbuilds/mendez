@@ -141,16 +141,8 @@ export default async function ProjectDetailPage({
         </section>
 
         <section className="band-pure" style={{ padding: "4.5rem 0 6rem" }}>
-          <div
-            className="shell"
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))",
-              gap: "3.5rem",
-              alignItems: "start",
-            }}
-          >
-            <div style={{ gridColumn: "span 2", display: "flex", flexDirection: "column", gap: "2.5rem", minWidth: 0 }}>
+          <div className="shell split-dossier">
+            <div style={{ display: "flex", flexDirection: "column", gap: "2.5rem", minWidth: 0 }}>
               <div>
                 <p className="inst-label" style={{ color: "var(--muted)", marginBottom: "0.9rem" }}>
                   Viewable Visuals ({galleryItems.length})
@@ -430,6 +422,35 @@ export default async function ProjectDetailPage({
                     >
                       {line}
                     </p>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {repo.recentCommits.length > 0 && (
+              <div>
+                <p className="inst-label" style={{ color: "var(--muted)", marginBottom: "0.9rem" }}>
+                  Recent Shipped Updates
+                </p>
+                <div style={{ borderTop: "1px solid var(--rule)" }}>
+                  {repo.recentCommits.map((c, idx) => (
+                    <div
+                      key={`${c.date}-${idx}`}
+                      style={{
+                        display: "flex",
+                        flexWrap: "wrap",
+                        justifyContent: "space-between",
+                        gap: "0.5rem 1.5rem",
+                        padding: "0.9rem 0",
+                        borderBottom: "1px solid var(--rule)",
+                        fontSize: "0.92rem",
+                      }}
+                    >
+                      <span>{c.message}</span>
+                      <span className="inst-label" style={{ color: "var(--muted)", fontSize: "0.62rem" }}>
+                        {c.date}
+                      </span>
+                    </div>
                   ))}
                 </div>
               </div>

@@ -337,47 +337,118 @@ export default function StudioDashboardPage() {
           </div>
         )}
 
-        {/* 01 OVERVIEW */}
-        {active === "overview" && (
-          <div>
-            <p className="inst-label" style={{ color: "var(--muted)" }}>Executive Control</p>
-            <h1 className="section-display" style={{ marginTop: "0.5rem", marginBottom: "2rem" }}>
-              Overview.
-            </h1>
-            <div className="grid-4" style={{ borderTop: "1px solid var(--rule)", borderLeft: "1px solid var(--rule)" }}>
-              {[
-                { label: "Holdings", value: ventures.length },
-                { label: "Projects", value: projects.length },
-                { label: "Journal", value: journal.length },
-                { label: "Enquiries", value: enquiries.length, dark: true },
-              ].map((stat) => (
-                <div
-                  key={stat.label}
-                  style={{
-                    padding: "1.75rem",
-                    borderRight: "1px solid var(--rule)",
-                    borderBottom: "1px solid var(--rule)",
-                    background: stat.dark ? "var(--obsidian)" : "var(--canvas)",
-                    color: stat.dark ? "var(--obsidian-ink)" : "var(--ink)",
-                  }}
-                >
-                  <p className="inst-label" style={{ opacity: 0.65 }}>{stat.label}</p>
-                  <p className="font-display" style={{ fontSize: "3.5rem", marginTop: "0.5rem" }}>
-                    {stat.value}
-                  </p>
+        {/* 01 OVERVIEW — Executive Command Center */}
+        {active === "overview" && (() => {
+          const publishedJournal = journal.filter((j) => j.status === "published").length;
+          const draftJournal = journal.length - publishedJournal;
+          const openEnquiries = enquiries.filter((e) => e.status === "new").length;
+          const tpTrades = trades.filter((t) => t.outcome === "tp_hit").length;
+          const slTrades = trades.filter((t) => t.outcome === "sl_hit").length;
+          const resolvedTrades = tpTrades + slTrades;
+          const winRate = resolvedTrades > 0 ? `${Math.round((tpTrades / resolvedTrades) * 100)}%` : "—";
+          const netR = trades.reduce((acc, t) => acc + (t.rMultiple || 0), 0);
+
+          return (
+            <div style={{ display: "flex", flexDirection: "column", gap: "2.25rem" }}>
+              <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "end", gap: "1rem" }}>
+                <div>
+                  <p className="inst-label" style={{ color: "var(--muted)" }}>Executive Control</p>
+                  <h1 className="section-display" style={{ marginTop: "0.45rem" }}>
+                    Overview.
+                  </h1>
                 </div>
-              ))}
+                <span className="inst-label" style={{ color: "var(--muted)", fontSize: "0.64rem" }}>
+                  {isSupabaseConfigured ? "Supabase Live" : "Local Preview Mode"}
+                </span>
+              </div>
+
+              {/* 6 Key Metrics */}
+              <div className="grid-3" style={{ borderTop: "1px solid var(--rule)", borderLeft: "1px solid var(--rule)" }}>
+                {[
+                  { label: "Holdings & Ventures", value: String(ventures.length), sub: `${ventures.filter((v) => v.status === "active").length} active` },
+                  { label: "Curated Projects", value: String(projects.length), sub: ghRepos.length > 0 ? `${ghRepos.length} synced from GitHub` : "Click Sync below" },
+                  { label: "Journal Entries", value: String(journal.length), sub: `${publishedJournal} published · ${draftJournal} draft` },
+                  { label: "Media & Video", value: String(media.length), sub: `${media.filter((m) => m.kind === "video").length} playable videos` },
+                  { label: "Trading Performance", value: winRate, sub: `${trades.length} logged · ${netR >= 0 ? "+" : ""}${netR.toFixed(1)}R net` },
+                  { label: "Open Enquiries", value: String(openEnquiries), sub: `${enquiries.length} total logged`, dark: true },
+                ].map((stat) => (
+                  <div
+                    key={stat.label}
+                    style={{
+                      padding: "1.65rem",
+                      borderRight: "1px solid var(--rule)",
+                      borderBottom: "1px solid var(--rule)",
+                      background: stat.dark ? "var(--obsidian)" : "var(--canvas)",
+                      color: stat.dark ? "var(--obsidian-ink)" : "var(--ink)",
+                    }}
+                  >
+                    <p className="inst-label" style={{ opacity: 0.65, fontSize: "0.62rem" }}>{stat.label}</p>
+                    <p className="font-display" style={{ fontSize: "clamp(2.4rem, 4vw, 3.3rem)", marginTop: "0.45rem" }}>
+                      {stat.value}
+                    </p>
+                    <p className="inst-label" style={{ opacity: 0.55, fontSize: "0.6rem", marginTop: "0.35rem" }}>
+                      {stat.sub}
+                    </p>
+                  </div>
+                ))}
+              </div>
+
+              {/* Quick Actions */}
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "0.65rem" }}>
+                <button type="button" onClick={() => setActive("trading")} className="btn-primary">+ Log Trade</button>
+                <button type="button" onClick={() => setActive("journal")} className="btn-outline">+ Write Journal</button>
+                <button type="button" onClick={() => setActive("media")} className="btn-outline">+ Upload Photo / Video</button>
+                <button type="button" onClick={() => { setActive("projects"); handleSyncGitHub(); }} className="btn-outline">Sync GitHub ↻</button>
+                <Link href="/trading" className="btn-outline">Public /trading ↗</Link>
+              </div>
+
+              {/* Two-Column Executive Feed */}
+              <div className="grid-2" style={{ gap: "1.5rem" }}>
+                {/* Recent Enquiries */}
+                <div style={{ border: "1px solid var(--rule)", padding: "1.5rem", background: "var(--canvas)" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1rem" }}>
+                    <p className="inst-label" style={{ color: "var(--muted)" }}>Recent Enquiries</p>
+                    <button type="button" onClick={() => setActive("enquiries")} className="inst-label" style={{ background: "none", border: 0, cursor: "pointer", textDecoration: "underline", fontSize: "0.62rem" }}>
+                      Inbox →
+                    </button>
+                  </div>
+                  {enquiries.length === 0 ? (
+                    <p style={{ fontSize: "0.88rem", color: "var(--muted)", lineHeight: 1.6 }}>
+                      No incoming messages yet. Submissions from <code>/contact</code> land here automatically.
+                    </p>
+                  ) : (
+                    <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
+                      {enquiries.slice(0, 3).map((q) => (
+                        <div key={q.id} style={{ borderTop: "1px solid var(--rule)", paddingTop: "0.75rem" }}>
+                          <p style={{ fontWeight: 600, fontSize: "0.9rem" }}>{q.name} · {q.enquiryType}</p>
+                          <p className="inst-label" style={{ color: "var(--muted)", fontSize: "0.6rem" }}>{q.email} · {q.status}</p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Platform Checklist & Active Now */}
+                <div style={{ border: "1px solid var(--rule)", padding: "1.5rem", background: "var(--obsidian)", color: "var(--obsidian-ink)" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1rem" }}>
+                    <p className="inst-label" style={{ color: "var(--obsidian-muted)" }}>Active Mandate (/now)</p>
+                    <button type="button" onClick={() => setActive("now")} className="inst-label" style={{ background: "none", border: 0, cursor: "pointer", color: "var(--obsidian-ink)", textDecoration: "underline", fontSize: "0.62rem" }}>
+                      Edit →
+                    </button>
+                  </div>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "0.65rem" }}>
+                    {nowItems.slice(0, 4).map((it, i) => (
+                      <div key={it.id} style={{ display: "flex", justifyContent: "space-between", gap: "0.75rem", borderTop: "1px solid var(--obsidian-rule)", paddingTop: "0.65rem", fontSize: "0.88rem" }}>
+                        <span>{it.title}</span>
+                        <span className="inst-label" style={{ color: "var(--obsidian-muted)", fontSize: "0.58rem" }}>0{i + 1}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
             </div>
-            <div style={{ marginTop: "2.5rem", border: "1px solid var(--rule)", padding: "1.75rem" }}>
-              <p className="inst-label" style={{ color: "var(--muted)" }}>GitHub Auto-Sync Tip</p>
-              <p style={{ marginTop: "0.6rem", color: "var(--ink-soft)", lineHeight: 1.7 }}>
-                Open module <strong>03 Projects &amp; GitHub</strong> to pull every public
-                repository from GitHub (including Godot games and paused/archived repos) and
-                import selected ones as curated case studies with one click.
-              </p>
-            </div>
-          </div>
-        )}
+          );
+        })()}
 
         {/* 02 VENTURES */}
         {active === "ventures" && (

@@ -28,6 +28,7 @@ export interface GitHubRepoDetail extends GitHubRepo {
   detectedCapabilities: string[];
   languagesBreakdown: { name: string; pct: number }[];
   structureHighlights: string[];
+  recentCommits: { message: string; date: string }[];
   autoSummary: string;
 }
 
@@ -145,6 +146,22 @@ function normalizeRepo(r: RawGitHubRepo): GitHubRepo {
   };
 }
 
+const EXCLUDED_REPOS = new Set([
+  "mendez",
+  "mendezbuilds",
+  "myportfolio",
+  "drakenbuilds",
+]);
+
+function hasBackingDetails(r: RawGitHubRepo): boolean {
+  if (EXCLUDED_REPOS.has(r.name.toLowerCase())) return false;
+  if (r.description && r.description.trim() !== "") return true;
+  if (r.homepage && r.homepage.trim() !== "") return true;
+  if (r.topics && r.topics.length > 0) return true;
+  if (r.language === "GDScript") return true;
+  return false;
+}
+
 export async function fetchGitHubRepos(forceRefresh = false): Promise<GitHubRepo[]> {
   const username = GITHUB_USERNAME;
   try {
@@ -152,18 +169,31 @@ export async function fetchGitHubRepos(forceRefresh = false): Promise<GitHubRepo
       `https://api.github.com/users/${encodeURIComponent(username)}/repos?per_page=100&sort=pushed&direction=desc`,
       {
         headers: buildHeaders(),
-        next: forceRefresh ? { revalidate: 0 } : { revalidate: 3600 },
+        next: forceRefresh ? { revalidate: 0 } : { revalidate: 60 },
       }
     );
 
     if (!res.ok) return [];
     const raw = (await res.json()) as RawGitHubRepo[];
     return raw
-      .filter((r) => !r.fork && r.name.toLowerCase() !== username.toLowerCase())
+      .filter((r) => !r.fork && hasBackingDetails(r))
       .map(normalizeRepo);
   } catch {
     return [];
   }
+}
+
+function encodeBranchPath(branch: string): string {
+  return branch
+    .split("/")
+    .map((segment) => encodeURIComponent(segment))
+    .join("/");
+}
+
+function isBoilerplateReadme(md: string): boolean {
+  const trimmed = md.trim();
+  if (!trimmed) return true;
+  return /this is a \[next\.js\]\([^)]+\) project bootstrapped/i.test(trimmed);
 }
 
 function extractImagesFromMarkdown(
@@ -190,16 +220,17 @@ function extractImagesFromMarkdown(
       }
       return null;
     }
-    const rel = clean.replace(/^\.?\//, "");
+    const rel = clean.replace(/^\.?\//, "").replace(/^\/+/, "");
+    const branchPath = encodeBranchPath(branch);
     if (/\.(mp4|webm|mov|m4v)$/i.test(rel)) {
       return {
-        url: `https://raw.githubusercontent.com/${encodeURIComponent(username)}/${encodeURIComponent(repoName)}/${encodeURIComponent(branch)}/${rel}`,
+        url: `https://raw.githubusercontent.com/${encodeURIComponent(username)}/${encodeURIComponent(repoName)}/${branchPath}/${rel}`,
         kind: "video",
       };
     }
     if (!/\.(png|jpe?g|webp|gif)$/i.test(rel)) return null;
     return {
-      url: `https://raw.githubusercontent.com/${encodeURIComponent(username)}/${encodeURIComponent(repoName)}/${encodeURIComponent(branch)}/${rel}`,
+      url: `https://raw.githubusercontent.com/${encodeURIComponent(username)}/${encodeURIComponent(repoName)}/${branchPath}/${rel}`,
       kind: "image",
     };
   };
@@ -237,14 +268,14 @@ function extractImagesFromMarkdown(
 }
 
 function extractReadableSummary(md: string): string[] {
-  if (/this is a \[next\.js\]\([^)]+\) project bootstrapped/i.test(md)) {
+  if (isBoilerplateReadme(md)) {
     return [];
   }
   const withoutCode = md.replace(/```[\s\S]*?```/g, "");
   const withoutHtml = withoutCode.replace(/<[^>]+>/g, "");
   return withoutHtml
     .split(/\r?\n/)
-    .map((l) => l.trim())
+    .map((l) => l.trim().replace(/^>\s*/, ""))
     .filter(
       (l) =>
         l.length > 28 &&
@@ -272,7 +303,7 @@ export async function fetchGitHubRepoDetail(
   try {
     const res = await fetch(
       `https://api.github.com/repos/${encodeURIComponent(username)}/${encodeURIComponent(repoSlug)}`,
-      { headers, next: { revalidate: 1800 } }
+      { headers, next: { revalidate: 60 } }
     );
     if (!res.ok) return null;
 
@@ -287,33 +318,77 @@ export async function fetchGitHubRepoDetail(
     const detectedCapabilities = new Set<string>();
     let languagesBreakdown: { name: string; pct: number }[] = [];
     let structureHighlights: string[] = [];
+    let recentCommits: { message: string; date: string }[] = [];
 
     if (raw.language) detectedStack.add(raw.language);
 
-    // Parallel inspection: README, package.json, languages, and root file structure
-    const [readmeRes, pkgRes, langRes, treeRes] = await Promise.all([
+    // Parallel inspection: README, package.json, languages, root structure, and recent commits
+    const encodedDefault = encodeBranchPath(defaultBranch);
+    const [readmeRes, pkgRes, langRes, treeRes, commitsRes] = await Promise.all([
       fetch(
-        `https://raw.githubusercontent.com/${encodeURIComponent(username)}/${encodeURIComponent(raw.name)}/${encodeURIComponent(defaultBranch)}/README.md`,
-        { next: { revalidate: 1800 } }
+        `https://raw.githubusercontent.com/${encodeURIComponent(username)}/${encodeURIComponent(raw.name)}/${encodedDefault}/README.md`,
+        { next: { revalidate: 60 } }
       ).catch(() => null),
       fetch(
-        `https://raw.githubusercontent.com/${encodeURIComponent(username)}/${encodeURIComponent(raw.name)}/${encodeURIComponent(defaultBranch)}/package.json`,
-        { next: { revalidate: 1800 } }
+        `https://raw.githubusercontent.com/${encodeURIComponent(username)}/${encodeURIComponent(raw.name)}/${encodedDefault}/package.json`,
+        { next: { revalidate: 60 } }
       ).catch(() => null),
       fetch(
         `https://api.github.com/repos/${encodeURIComponent(username)}/${encodeURIComponent(raw.name)}/languages`,
-        { headers, next: { revalidate: 3600 } }
+        { headers, next: { revalidate: 300 } }
       ).catch(() => null),
       fetch(
         `https://api.github.com/repos/${encodeURIComponent(username)}/${encodeURIComponent(raw.name)}/contents`,
-        { headers, next: { revalidate: 3600 } }
+        { headers, next: { revalidate: 300 } }
+      ).catch(() => null),
+      fetch(
+        `https://api.github.com/repos/${encodeURIComponent(username)}/${encodeURIComponent(raw.name)}/commits?per_page=5`,
+        { headers, next: { revalidate: 60 } }
       ).catch(() => null),
     ]);
 
+    let readmeMd = "";
+    let readmeBranch = defaultBranch;
     if (readmeRes?.ok) {
-      const md = await readmeRes.text();
-      extractedImages = extractImagesFromMarkdown(md, username, raw.name, defaultBranch);
-      readmeSummary = extractReadableSummary(md);
+      readmeMd = await readmeRes.text();
+    }
+
+    // If default branch README is missing or still create-next-app boilerplate, check up to 3 other branches
+    if (isBoilerplateReadme(readmeMd)) {
+      try {
+        const brRes = await fetch(
+          `https://api.github.com/repos/${encodeURIComponent(username)}/${encodeURIComponent(raw.name)}/branches?per_page=8`,
+          { headers, next: { revalidate: 300 } }
+        );
+        if (brRes.ok) {
+          const branches = (await brRes.json()) as { name: string }[];
+          const candidates = branches
+            .map((b) => b.name)
+            .filter((name) => name !== defaultBranch)
+            .slice(0, 3);
+          for (const candidate of candidates) {
+            const altRes = await fetch(
+              `https://raw.githubusercontent.com/${encodeURIComponent(username)}/${encodeURIComponent(raw.name)}/${encodeBranchPath(candidate)}/README.md`,
+              { next: { revalidate: 60 } }
+            ).catch(() => null);
+            if (altRes?.ok) {
+              const altMd = await altRes.text();
+              if (!isBoilerplateReadme(altMd)) {
+                readmeMd = altMd;
+                readmeBranch = candidate;
+                break;
+              }
+            }
+          }
+        }
+      } catch {
+        // ignore branch lookup failures
+      }
+    }
+
+    if (readmeMd && !isBoilerplateReadme(readmeMd)) {
+      extractedImages = extractImagesFromMarkdown(readmeMd, username, raw.name, readmeBranch);
+      readmeSummary = extractReadableSummary(readmeMd);
     }
 
     if (pkgRes?.ok) {
@@ -388,6 +463,25 @@ export async function fetchGitHubRepoDetail(
       }
     }
 
+    if (commitsRes?.ok) {
+      try {
+        const list = (await commitsRes.json()) as {
+          commit?: { message?: string; author?: { date?: string } };
+        }[];
+        if (Array.isArray(list)) {
+          recentCommits = list
+            .map((c) => ({
+              message: (c.commit?.message || "").split("\n")[0].trim(),
+              date: (c.commit?.author?.date || "").slice(0, 10),
+            }))
+            .filter((c) => c.message.length > 0 && !/^merge pull request/i.test(c.message))
+            .slice(0, 4);
+        }
+      } catch {
+        // ignore
+      }
+    }
+
     const stackArr = Array.from(detectedStack);
     const capArr = Array.from(detectedCapabilities);
     const autoSummary =
@@ -413,6 +507,7 @@ export async function fetchGitHubRepoDetail(
       detectedCapabilities: capArr,
       languagesBreakdown,
       structureHighlights,
+      recentCommits,
       autoSummary,
     };
   } catch {
