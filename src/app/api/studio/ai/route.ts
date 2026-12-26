@@ -31,6 +31,101 @@ interface TradeChartPayload {
 
 type StudioAIPayload = PitchPayload | TradeChartPayload;
 
+let cachedModels: { at: number; models: string[] } | null = null;
+const MODEL_CACHE_MS = 10 * 60 * 1000;
+
+const STATIC_MODEL_CANDIDATES = [
+  "gemini-3-flash-preview",
+  "gemini-3.8-flash",
+  "gemini-3.6-flash",
+  "gemini-3.1-flash-lite",
+  "gemini-2.5-flash",
+  "gemini-2.5-flash-lite",
+];
+
+function extractModelVersion(id: string): number {
+  const m = id.match(/gemini-(\d+(?:\.\d+)?)/i);
+  return m ? Number(m[1]) : 0;
+}
+
+function isUsableTextVisionFlash(id: string): boolean {
+  const low = id.toLowerCase();
+  if (!low.startsWith("gemini-")) return false;
+  if (!low.includes("flash")) return false;
+  // Skip specialized non-JSON/non-general endpoints
+  const blocked = ["tts", "image", "audio", "live", "native", "embedding", "robotics", "computer-use", "thinking", "exp-image"];
+  if (blocked.some((b) => low.includes(b))) return false;
+  // Skip retired 1.x / 2.0 checkpoints
+  const ver = extractModelVersion(low);
+  if (ver > 0 && ver < 2.5) return false;
+  return true;
+}
+
+async function getCandidateModels(apiKey: string): Promise<string[]> {
+  const envModel = (process.env.GEMINI_MODEL || "").trim();
+  const discovered: string[] = [];
+
+  if (cachedModels && Date.now() - cachedModels.at < MODEL_CACHE_MS) {
+    discovered.push(...cachedModels.models);
+  } else {
+    try {
+      const listRes = await fetch("https://generativelanguage.googleapis.com/v1beta/models", {
+        headers: { "x-goog-api-key": apiKey },
+      });
+      if (listRes.ok) {
+        const listJson = (await listRes.json()) as {
+          models?: Array<{ name?: string; supportedGenerationMethods?: string[] }>;
+        };
+        const found = (listJson.models || [])
+          .filter((m) => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes("generateContent"))
+          .map((m) => String(m.name || "").replace(/^models\//, ""))
+          .filter(isUsableTextVisionFlash)
+          .sort((a, b) => {
+            const va = extractModelVersion(a);
+            const vb = extractModelVersion(b);
+            if (vb !== va) return vb - va;
+            // Prefer standard flash before flash-lite
+            const aLite = a.includes("lite") ? 1 : 0;
+            const bLite = b.includes("lite") ? 1 : 0;
+            if (aLite !== bLite) return aLite - bLite;
+            // Prefer non-preview before preview within same version
+            const aPrev = a.includes("preview") ? 1 : 0;
+            const bPrev = b.includes("preview") ? 1 : 0;
+            return aPrev - bPrev;
+          });
+        discovered.push(...found);
+        cachedModels = { at: Date.now(), models: found };
+      }
+    } catch {
+      // Fall back to static list below
+    }
+  }
+
+  const ordered = [
+    ...(envModel ? [envModel] : []),
+    ...discovered,
+    ...STATIC_MODEL_CANDIDATES,
+  ];
+  return Array.from(new Set(ordered)).slice(0, 8);
+}
+
+function shouldTryNextModel(status: number, message: string): boolean {
+  if (status === 404 || status === 403) return true;
+  const low = message.toLowerCase();
+  return (
+    low.includes("no longer available") ||
+    low.includes("not available") ||
+    low.includes("free user") ||
+    low.includes("free tier") ||
+    low.includes("retired") ||
+    low.includes("deprecated") ||
+    low.includes("not found") ||
+    low.includes("not supported") ||
+    low.includes("quota exceeded") ||
+    low.includes("limit: 0")
+  );
+}
+
 function extractJsonObject(raw: string): Record<string, unknown> {
   const trimmed = raw.trim();
   const unfenced = trimmed
@@ -117,7 +212,7 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  const model = (process.env.GEMINI_MODEL || "gemini-2.5-flash").trim();
+  const candidates = await getCandidateModels(apiKey);
   const parts: Array<{ text: string } | { inline_data: { mime_type: string; data: string } }> = [];
 
   if (body.mode === "pitch") {
@@ -195,41 +290,56 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
-    const geminiRes = await fetch(endpoint, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-goog-api-key": apiKey,
-      },
-      body: JSON.stringify({
-        contents: [{ role: "user", parts }],
-        generationConfig: {
-          temperature: body.mode === "pitch" ? 0.72 : 0.1,
-          responseMimeType: "application/json",
+    let lastError = "No available Gemini Flash model responded.";
+    const attempted: string[] = [];
+
+    for (const model of candidates) {
+      attempted.push(model);
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+      const geminiRes = await fetch(endpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": apiKey,
         },
-      }),
-    });
+        body: JSON.stringify({
+          contents: [{ role: "user", parts }],
+          generationConfig: {
+            temperature: body.mode === "pitch" ? 0.72 : 0.1,
+            responseMimeType: "application/json",
+          },
+        }),
+      });
 
-    const payload = (await geminiRes.json()) as {
-      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-      error?: { message?: string };
-    };
+      const payload = (await geminiRes.json()) as {
+        candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+        error?: { message?: string };
+      };
 
-    if (!geminiRes.ok) {
-      return NextResponse.json(
-        { error: payload.error?.message || `Gemini API returned HTTP ${geminiRes.status}.` },
-        { status: 502 }
-      );
+      if (!geminiRes.ok) {
+        lastError = payload.error?.message || `Gemini API returned HTTP ${geminiRes.status}.`;
+        if (shouldTryNextModel(geminiRes.status, lastError)) {
+          continue;
+        }
+        return NextResponse.json({ error: lastError, modelTried: model }, { status: 502 });
+      }
+
+      const rawText = payload.candidates?.[0]?.content?.parts?.[0]?.text || "";
+      if (!rawText) {
+        lastError = `Model ${model} returned an empty response.`;
+        continue;
+      }
+
+      const parsed = extractJsonObject(rawText);
+      return NextResponse.json({ ok: true, modelUsed: model, result: parsed });
     }
 
-    const rawText = payload.candidates?.[0]?.content?.parts?.[0]?.text || "";
-    if (!rawText) {
-      return NextResponse.json({ error: "Gemini returned an empty response." }, { status: 502 });
-    }
-
-    const parsed = extractJsonObject(rawText);
-    return NextResponse.json({ ok: true, result: parsed });
+    return NextResponse.json(
+      {
+        error: `${lastError} (tried: ${attempted.join(", ")}). You can pin an active model via GEMINI_MODEL in Vercel.`,
+      },
+      { status: 502 }
+    );
   } catch (err) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : "AI request failed." },
