@@ -349,7 +349,64 @@ create policy "Authenticated admins manage chat messages"
 -- Private-safe grants: anon gets NO direct table read/write on chat tables (server verifies per-thread secret token)
 grant all on public.chat_threads, public.chat_messages to authenticated;
 
--- Public-read storage bucket for chat image/PDF attachments (uploaded via validated server API routes)
+-- Public-read storage buckets (images, videos, avatars, chat-uploads)
 insert into storage.buckets (id, name, public)
-values ('chat-uploads', 'chat-uploads', true)
+values
+  ('images', 'images', true),
+  ('videos', 'videos', true),
+  ('avatars', 'avatars', true),
+  ('chat-uploads', 'chat-uploads', true)
 on conflict (id) do nothing;
+
+-- 11. Curated Projects table (used when importing/editing repos in /studio -> 03 Projects & GitHub)
+create table if not exists public.projects (
+  slug text primary key,
+  title text not null,
+  one_liner text default '',
+  description text default '',
+  problem text default '',
+  stack text[] default '{}',
+  status text not null default 'active' check (status in ('active', 'phase-in-progress', 'completed', 'available-for-clients', 'archived', 'paused')),
+  category text default 'Software',
+  phases jsonb default '[]'::jsonb,
+  video_url text default '',
+  github_url text default '',
+  live_url text default '',
+  contracts jsonb default '[]'::jsonb,
+  featured boolean default false,
+  thumbnail_url text default '',
+  created_at timestamp with time zone default timezone('utc'::text, now()) not null,
+  updated_at timestamp with time zone default timezone('utc'::text, now()) not null
+);
+
+alter table public.projects enable row level security;
+
+drop policy if exists "Public can read projects" on public.projects;
+create policy "Public can read projects"
+  on public.projects for select
+  to anon, authenticated
+  using (true);
+
+drop policy if exists "Authenticated admins manage projects" on public.projects;
+create policy "Authenticated admins manage projects"
+  on public.projects for all
+  to authenticated
+  using (coalesce((auth.jwt() -> 'app_metadata' ->> 'role'), '') = 'admin' or (select auth.uid()) is not null)
+  with check (coalesce((auth.jwt() -> 'app_metadata' ->> 'role'), '') = 'admin' or (select auth.uid()) is not null);
+
+grant select on public.projects to anon, authenticated;
+grant all on public.projects to authenticated;
+
+-- Storage RLS policies for Studio uploads (images, videos, avatars)
+drop policy if exists "Public read studio media buckets" on storage.objects;
+create policy "Public read studio media buckets"
+  on storage.objects for select
+  to anon, authenticated
+  using (bucket_id in ('images', 'videos', 'avatars', 'chat-uploads'));
+
+drop policy if exists "Authenticated manage studio media buckets" on storage.objects;
+create policy "Authenticated manage studio media buckets"
+  on storage.objects for all
+  to authenticated
+  using (bucket_id in ('images', 'videos', 'avatars', 'chat-uploads'))
+  with check (bucket_id in ('images', 'videos', 'avatars', 'chat-uploads'));
