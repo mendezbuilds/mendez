@@ -7,6 +7,7 @@ import ScrollProgress from "@/components/ScrollProgress";
 import BrandPreloader from "@/components/BrandPreloader";
 import CommandTerminal from "@/components/CommandTerminal";
 import SentinelAgent from "@/components/SentinelAgent";
+import LiveChatWidget from "@/components/LiveChatWidget";
 import { BRAND, SITE_URL } from "@/lib/site";
 import { getSiteSettings } from "@/lib/supabase";
 
@@ -92,6 +93,7 @@ export default async function RootLayout({
           <main style={{ flex: 1 }}>{children}</main>
           <Footer socials={settings.socials} />
           <SentinelAgent />
+          <LiveChatWidget />
         </div>
         <CommandTerminal />
       </body>

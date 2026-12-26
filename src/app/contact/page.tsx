@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import ContactForm from "@/components/ContactForm";
+import OpenChatButton from "@/components/OpenChatButton";
 import { BRAND } from "@/lib/site";
 import { getSocialLinks } from "@/lib/supabase";
 
@@ -50,6 +51,13 @@ export default async function ContactPage() {
             Business enquiries, paid marketing opportunities, strategic brand
             partnerships, collaborations, press, and select builds.
           </p>
+          <div style={{ marginTop: "2rem" }}>
+            <OpenChatButton
+              label="Open Live Chat →"
+              prefill="Hey Mendez — reaching out about a project."
+              className="btn-obs-primary"
+            />
+          </div>
         </div>
 
         <div

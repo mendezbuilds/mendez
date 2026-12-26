@@ -189,3 +189,27 @@ export interface PitchRecord {
   status: "draft" | "sent" | "replied" | "won" | "archived";
   createdAt: string;
 }
+
+export interface ChatThread {
+  id: string;
+  visitorName: string;
+  visitorContact: string;
+  sourcePage: string;
+  status: "open" | "closed";
+  unreadForAdmin: number;
+  unreadForVisitor: number;
+  lastMessagePreview: string;
+  lastMessageAt: string;
+  createdAt: string;
+}
+
+export interface ChatMessage {
+  id: string;
+  threadId: string;
+  sender: "visitor" | "mendez";
+  body: string;
+  attachmentUrl?: string;
+  attachmentName?: string;
+  attachmentType?: string;
+  createdAt: string;
+}

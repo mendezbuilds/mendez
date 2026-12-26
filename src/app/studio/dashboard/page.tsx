@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import CrestMark from "@/components/CrestMark";
 import PitchCrafterClient from "@/components/PitchCrafterClient";
+import StudioLiveInbox from "@/components/StudioLiveInbox";
 import { encodeImageForAI } from "@/lib/image-resize";
 import {
   DEFAULT_COURSES,
@@ -74,7 +75,8 @@ type ModuleKey =
   | "enquiries"
   | "settings"
   | "courses"
-  | "pitches";
+  | "pitches"
+  | "inbox";
 
 const PRE_TRADE_RULES = [
   "HTF bias & market structure aligned",
@@ -97,6 +99,7 @@ const MODULES: { key: ModuleKey; label: string; index: string }[] = [
   { key: "enquiries", label: "Enquiries", index: "11" },
   { key: "settings", label: "Settings", index: "12" },
   { key: "pitches", label: "Pitch Crafter", index: "13" },
+  { key: "inbox", label: "Live Inbox", index: "14" },
 ];
 
 export default function StudioDashboardPage() {
@@ -1978,6 +1981,9 @@ export default function StudioDashboardPage() {
             flash={flash}
           />
         )}
+
+        {/* 14 LIVE INBOX (Real-Time 2-Way Client Chat) */}
+        {active === "inbox" && <StudioLiveInbox flash={flash} />}
       </div>
     </div>
   );

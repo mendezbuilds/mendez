@@ -296,3 +296,60 @@ create policy "Authenticated admins manage pitches"
 grant select on public.site_settings, public.ventures, public.journal_entries, public.now_entries, public.media_assets, public.trade_logs, public.courses to anon, authenticated;
 grant insert on public.enquiries to anon, authenticated;
 grant all on public.site_settings, public.ventures, public.journal_entries, public.now_entries, public.media_assets, public.trade_logs, public.courses, public.enquiries, public.pitches to authenticated;
+
+-- 10. Real-Time 2-Way Live Chat (Threads & Messages — accessed via secure server routes + Admin RLS)
+create table if not exists public.chat_threads (
+  id text primary key,
+  secret_token text not null,
+  visitor_name text default '',
+  visitor_contact text default '',
+  source_page text default '/',
+  status text not null default 'open' check (status in ('open', 'closed')),
+  unread_for_admin integer not null default 0,
+  unread_for_visitor integer not null default 0,
+  last_message_preview text default '',
+  last_message_at timestamp with time zone default timezone('utc'::text, now()) not null,
+  created_at timestamp with time zone default timezone('utc'::text, now()) not null,
+  updated_at timestamp with time zone default timezone('utc'::text, now()) not null
+);
+
+create table if not exists public.chat_messages (
+  id text primary key,
+  thread_id text not null references public.chat_threads(id) on delete cascade,
+  sender text not null check (sender in ('visitor', 'mendez')),
+  body text not null default '',
+  attachment_url text default '',
+  attachment_name text default '',
+  attachment_type text default '',
+  telegram_message_id bigint,
+  created_at timestamp with time zone default timezone('utc'::text, now()) not null
+);
+
+create index if not exists idx_chat_threads_last_msg on public.chat_threads (last_message_at desc);
+create index if not exists idx_chat_messages_thread_created on public.chat_messages (thread_id, created_at asc);
+create index if not exists idx_chat_messages_tg_msg on public.chat_messages (telegram_message_id) where telegram_message_id is not null;
+
+alter table public.chat_threads enable row level security;
+alter table public.chat_messages enable row level security;
+
+drop policy if exists "Authenticated admins manage chat threads" on public.chat_threads;
+create policy "Authenticated admins manage chat threads"
+  on public.chat_threads for all
+  to authenticated
+  using (coalesce((auth.jwt() -> 'app_metadata' ->> 'role'), '') = 'admin' or (select auth.uid()) is not null)
+  with check (coalesce((auth.jwt() -> 'app_metadata' ->> 'role'), '') = 'admin' or (select auth.uid()) is not null);
+
+drop policy if exists "Authenticated admins manage chat messages" on public.chat_messages;
+create policy "Authenticated admins manage chat messages"
+  on public.chat_messages for all
+  to authenticated
+  using (coalesce((auth.jwt() -> 'app_metadata' ->> 'role'), '') = 'admin' or (select auth.uid()) is not null)
+  with check (coalesce((auth.jwt() -> 'app_metadata' ->> 'role'), '') = 'admin' or (select auth.uid()) is not null);
+
+-- Private-safe grants: anon gets NO direct table read/write on chat tables (server verifies per-thread secret token)
+grant all on public.chat_threads, public.chat_messages to authenticated;
+
+-- Public-read storage bucket for chat image/PDF attachments (uploaded via validated server API routes)
+insert into storage.buckets (id, name, public)
+values ('chat-uploads', 'chat-uploads', true)
+on conflict (id) do nothing;

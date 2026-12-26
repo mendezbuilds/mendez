@@ -62,6 +62,7 @@ export default function Footer({ socials }: { socials?: SocialLinks }) {
             <Link href="/learn">Learn</Link>
             <Link href="/now">Now</Link>
             <Link href="/media">Media</Link>
+            <Link href="/services">Services</Link>
             <Link href="/contact">Enquiries</Link>
           </div>
         </div>
