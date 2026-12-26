@@ -174,3 +174,18 @@ export interface Course {
   published: boolean;
   createdAt: string;
 }
+
+export interface PitchRecord {
+  id: string;
+  platform: "X DM" | "Upwork" | "Email" | "LinkedIn" | "Telegram / Discord" | "Other";
+  tone: "Direct" | "Warm & Casual" | "Short DM" | "Executive";
+  clientName?: string;
+  sourceUrl?: string;
+  clientBrief: string;
+  projectRef?: string;
+  draft: string;
+  shorterDraft?: string;
+  followUpDraft?: string;
+  status: "draft" | "sent" | "replied" | "won" | "archived";
+  createdAt: string;
+}

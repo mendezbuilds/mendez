@@ -21,6 +21,7 @@ import type {
   MediaAsset,
   NowEntry,
   Phase,
+  PitchRecord,
   ProjectRecord,
   SiteSettings,
   SocialLinks,
@@ -409,6 +410,65 @@ export async function upsertCourse(course: Course): Promise<void> {
 export async function deleteCourse(slug: string): Promise<void> {
   const client = requireSupabase();
   const { error } = await client.from("courses").delete().eq("slug", slug);
+  if (error) throw error;
+}
+
+function mapPitchRow(row: Record<string, unknown>): PitchRecord {
+  return {
+    id: String(row.id || ""),
+    platform: (row.platform as PitchRecord["platform"]) || "X DM",
+    tone: (row.tone as PitchRecord["tone"]) || "Direct",
+    clientName: row.client_name ? String(row.client_name) : "",
+    sourceUrl: row.source_url ? String(row.source_url) : "",
+    clientBrief: String(row.client_brief || ""),
+    projectRef: row.project_ref ? String(row.project_ref) : "",
+    draft: String(row.draft || ""),
+    shorterDraft: row.shorter_draft ? String(row.shorter_draft) : "",
+    followUpDraft: row.follow_up_draft ? String(row.follow_up_draft) : "",
+    status: (row.status as PitchRecord["status"]) || "draft",
+    createdAt: String(row.created_at || new Date().toISOString()),
+  };
+}
+
+export async function getPitches(): Promise<PitchRecord[]> {
+  if (!supabase) return [];
+  try {
+    const { data, error } = await supabase
+      .from("pitches")
+      .select("*")
+      .order("created_at", { ascending: false });
+    if (error || !data) return [];
+    return data.map(mapPitchRow);
+  } catch {
+    return [];
+  }
+}
+
+export async function upsertPitch(pitch: PitchRecord): Promise<void> {
+  const client = requireSupabase();
+  const { error } = await client.from("pitches").upsert(
+    {
+      id: pitch.id,
+      platform: pitch.platform,
+      tone: pitch.tone,
+      client_name: pitch.clientName || "",
+      source_url: pitch.sourceUrl || "",
+      client_brief: pitch.clientBrief,
+      project_ref: pitch.projectRef || "",
+      draft: pitch.draft,
+      shorter_draft: pitch.shorterDraft || "",
+      follow_up_draft: pitch.followUpDraft || "",
+      status: pitch.status,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: "id" }
+  );
+  if (error) throw error;
+}
+
+export async function deletePitch(id: string): Promise<void> {
+  const client = requireSupabase();
+  const { error } = await client.from("pitches").delete().eq("id", id);
   if (error) throw error;
 }
 

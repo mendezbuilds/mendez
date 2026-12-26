@@ -266,7 +266,33 @@ create policy "Authenticated admins manage courses"
   using (coalesce((auth.jwt() -> 'app_metadata' ->> 'role'), '') = 'admin' or (select auth.uid()) is not null)
   with check (coalesce((auth.jwt() -> 'app_metadata' ->> 'role'), '') = 'admin' or (select auth.uid()) is not null);
 
+-- 9. Private Pitch Crafter History (Authenticated Studio ONLY — never public)
+create table if not exists public.pitches (
+  id text primary key,
+  platform text not null default 'X DM',
+  tone text not null default 'Direct',
+  client_name text default '',
+  source_url text default '',
+  client_brief text not null default '',
+  project_ref text default '',
+  draft text not null default '',
+  shorter_draft text default '',
+  follow_up_draft text default '',
+  status text not null default 'draft' check (status in ('draft', 'sent', 'replied', 'won', 'archived')),
+  created_at timestamp with time zone default timezone('utc'::text, now()) not null,
+  updated_at timestamp with time zone default timezone('utc'::text, now()) not null
+);
+
+alter table public.pitches enable row level security;
+
+drop policy if exists "Authenticated admins manage pitches" on public.pitches;
+create policy "Authenticated admins manage pitches"
+  on public.pitches for all
+  to authenticated
+  using (coalesce((auth.jwt() -> 'app_metadata' ->> 'role'), '') = 'admin' or (select auth.uid()) is not null)
+  with check (coalesce((auth.jwt() -> 'app_metadata' ->> 'role'), '') = 'admin' or (select auth.uid()) is not null);
+
 -- Explicit Data API grants (Supabase requirement for newly created tables)
 grant select on public.site_settings, public.ventures, public.journal_entries, public.now_entries, public.media_assets, public.trade_logs, public.courses to anon, authenticated;
 grant insert on public.enquiries to anon, authenticated;
-grant all on public.site_settings, public.ventures, public.journal_entries, public.now_entries, public.media_assets, public.trade_logs, public.courses, public.enquiries to authenticated;
+grant all on public.site_settings, public.ventures, public.journal_entries, public.now_entries, public.media_assets, public.trade_logs, public.courses, public.enquiries, public.pitches to authenticated;

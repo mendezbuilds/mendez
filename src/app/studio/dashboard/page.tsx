@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import CrestMark from "@/components/CrestMark";
+import PitchCrafterClient from "@/components/PitchCrafterClient";
+import { encodeImageForAI } from "@/lib/image-resize";
 import {
   DEFAULT_COURSES,
   DEFAULT_ENQUIRIES,
@@ -25,6 +27,7 @@ import {
   getJournalEntries,
   getMediaAssets,
   getNowEntries,
+  getPitches,
   getProjects,
   getSiteSettings,
   getTradeLogs,
@@ -51,6 +54,7 @@ import type {
   JournalEntry,
   MediaAsset,
   NowEntry,
+  PitchRecord,
   ProjectRecord,
   SiteSettings,
   TradeLog,
@@ -69,7 +73,15 @@ type ModuleKey =
   | "homepage"
   | "enquiries"
   | "settings"
-  | "courses";
+  | "courses"
+  | "pitches";
+
+const PRE_TRADE_RULES = [
+  "HTF bias & market structure aligned",
+  "Clear invalidation / Stop Loss placed",
+  "Risk capped & planned R:R ≥ 1.5",
+  "Inside session window · no FOMO / revenge trade",
+];
 
 const MODULES: { key: ModuleKey; label: string; index: string }[] = [
   { key: "overview", label: "Overview", index: "01" },
@@ -84,6 +96,7 @@ const MODULES: { key: ModuleKey; label: string; index: string }[] = [
   { key: "homepage", label: "Homepage", index: "10" },
   { key: "enquiries", label: "Enquiries", index: "11" },
   { key: "settings", label: "Settings", index: "12" },
+  { key: "pitches", label: "Pitch Crafter", index: "13" },
 ];
 
 export default function StudioDashboardPage() {
@@ -101,6 +114,7 @@ export default function StudioDashboardPage() {
   const [settings, setSettings] = useState<SiteSettings>(DEFAULT_SETTINGS);
   const [trades, setTrades] = useState<TradeLog[]>(DEFAULT_TRADES);
   const [courses, setCourses] = useState<Course[]>(DEFAULT_COURSES);
+  const [pitches, setPitches] = useState<PitchRecord[]>([]);
   const [ghRepos, setGhRepos] = useState<GitHubRepo[]>([]);
 
   // Courses & lessons states
@@ -133,6 +147,8 @@ export default function StudioDashboardPage() {
   const [tNotes, setTNotes] = useState("");
   const [tChartUrl, setTChartUrl] = useState("");
   const [tUploading, setTUploading] = useState(false);
+  const [tParsing, setTParsing] = useState(false);
+  const [tChecklist, setTChecklist] = useState<boolean[]>([false, false, false, false]);
   const [editingTradeId, setEditingTradeId] = useState<string | null>(null);
   const [editTradeNotes, setEditTradeNotes] = useState("");
   const [editTradeR, setEditTradeR] = useState("");
@@ -168,7 +184,7 @@ export default function StudioDashboardPage() {
   };
 
   const loadAll = useCallback(async () => {
-    const [v, p, j, m, n, e, s, t, c] = await Promise.all([
+    const [v, p, j, m, n, e, s, t, c, pt] = await Promise.all([
       getVentures(true),
       getProjects(),
       getJournalEntries(true),
@@ -178,6 +194,7 @@ export default function StudioDashboardPage() {
       getSiteSettings(),
       getTradeLogs(true),
       getCourses(true),
+      getPitches(),
     ]);
     setVentures(v);
     setProjects(p);
@@ -188,7 +205,83 @@ export default function StudioDashboardPage() {
     setSettings(s);
     setTrades(t);
     setCourses(c);
+    setPitches(pt);
   }, []);
+
+  const handleParseChartFile = async (rawFile: File) => {
+    if (!rawFile.type.startsWith("image/")) {
+      flash("Choose a PNG, JPEG, or WebP chart screenshot for AI extraction.");
+      return;
+    }
+    setTParsing(true);
+    try {
+      const encoded = await encodeImageForAI(rawFile);
+      // Upload chart image to Supabase Storage in parallel when configured
+      const uploadPromise = isSupabaseConfigured
+        ? uploadStorageFile("images", rawFile).catch(() => "")
+        : Promise.resolve(encoded.previewUrl);
+
+      let token = "";
+      if (supabase) {
+        const {
+          data: { session },
+        } = await supabase.auth.getSession();
+        token = session?.access_token || "";
+      }
+
+      const [uploadedUrl, aiRes] = await Promise.all([
+        uploadPromise,
+        fetch("/api/studio/ai", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+          body: JSON.stringify({
+            mode: "trade_chart",
+            hint: tSymbol.trim() || undefined,
+            imageBase64: encoded.base64,
+            imageMimeType: encoded.mimeType,
+          }),
+        }),
+      ]);
+
+      if (uploadedUrl) setTChartUrl(uploadedUrl);
+
+      const data = (await aiRes.json()) as {
+        error?: string;
+        result?: {
+          symbol?: string;
+          market?: string;
+          direction?: string;
+          entryPrice?: string;
+          stopLoss?: string;
+          takeProfit?: string;
+          rMultiple?: number | null;
+          notes?: string;
+        };
+      };
+      if (!aiRes.ok || !data.result) {
+        throw new Error(data.error || "Could not read chart screenshot.");
+      }
+      const r = data.result;
+      if (r.symbol) setTSymbol(String(r.symbol).toUpperCase());
+      if (r.market) setTMarket(String(r.market));
+      if (r.direction === "BUY" || r.direction === "SELL") setTDir(r.direction);
+      if (r.entryPrice) setTEntry(String(r.entryPrice));
+      if (r.stopLoss) setTSL(String(r.stopLoss));
+      if (r.takeProfit) setTTP(String(r.takeProfit));
+      if (typeof r.rMultiple === "number" && Number.isFinite(r.rMultiple)) {
+        setTR(String(r.rMultiple));
+      }
+      if (r.notes) setTNotes(String(r.notes));
+      flash("Chart extracted — double-check every price level before logging.");
+    } catch (err) {
+      flash(err instanceof Error ? err.message : "Chart reading failed.");
+    } finally {
+      setTParsing(false);
+    }
+  };
 
   useEffect(() => {
     const init = async () => {
@@ -751,8 +844,23 @@ export default function StudioDashboardPage() {
                   setTR("");
                   setTNotes("");
                   setTChartUrl("");
+                  setTChecklist([false, false, false, false]);
                 } catch (err) {
                   flash(err instanceof Error ? err.message : "Failed to save trade.");
+                }
+              }}
+              onPaste={(e) => {
+                const items = e.clipboardData?.items;
+                if (!items) return;
+                for (let i = 0; i < items.length; i++) {
+                  if (items[i].type.startsWith("image/")) {
+                    const file = items[i].getAsFile();
+                    if (file) {
+                      e.preventDefault();
+                      void handleParseChartFile(file);
+                      return;
+                    }
+                  }
                 }
               }}
               style={{
@@ -766,6 +874,42 @@ export default function StudioDashboardPage() {
                 maxWidth: "760px",
               }}
             >
+              {/* AI Screenshot Auto-Fill Bar */}
+              <div
+                style={{
+                  border: "1px dashed var(--rule-strong)",
+                  background: "var(--bg)",
+                  padding: "0.85rem 1rem",
+                  display: "flex",
+                  flexWrap: "wrap",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  gap: "0.75rem",
+                }}
+              >
+                <div style={{ minWidth: 0, flex: "1 1 220px" }}>
+                  <p className="inst-label" style={{ fontSize: "0.62rem", color: "var(--ink)" }}>
+                    Chart Screenshot → AI Auto-Fill
+                  </p>
+                  <p style={{ fontSize: "0.78rem", color: "var(--muted)", marginTop: "0.15rem" }}>
+                    Upload or press Ctrl+V with a TradingView screenshot to extract Entry / SL / TP. Always verify before saving.
+                  </p>
+                </div>
+                <label className="btn-outline" style={{ padding: "0.45rem 0.9rem", cursor: "pointer" }}>
+                  {tParsing ? "Reading chart..." : "Read Chart w/ AI ↑"}
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    style={{ display: "none" }}
+                    disabled={tParsing}
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) void handleParseChartFile(f);
+                      e.target.value = "";
+                    }}
+                  />
+                </label>
+              </div>
               <div className="grid-3" style={{ gap: "0.9rem" }}>
                 <input value={tSymbol} onChange={(e) => setTSymbol(e.target.value)} placeholder="Pair / Ticker (e.g. BTC/USDT)" className="studio-input" required />
                 <input value={tMarket} onChange={(e) => setTMarket(e.target.value)} placeholder="Market (Crypto / FX / Index)" className="studio-input" />
@@ -791,6 +935,50 @@ export default function StudioDashboardPage() {
               </div>
               <textarea value={tNotes} onChange={(e) => setTNotes(e.target.value)} placeholder="Trade thesis, confirmation, and review notes..." rows={3} className="studio-input" />
               <input value={tChartUrl} onChange={(e) => setTChartUrl(e.target.value)} placeholder="Chart screenshot or recap video URL (optional)" className="studio-input" />
+
+              {/* Pre-Trade Discipline Checklist */}
+              <div style={{ borderTop: "1px solid var(--rule)", paddingTop: "0.85rem" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.55rem" }}>
+                  <p className="inst-label" style={{ fontSize: "0.62rem", color: "var(--muted)" }}>
+                    Pre-Trade Discipline Checklist
+                  </p>
+                  <span
+                    className="inst-label"
+                    style={{
+                      fontSize: "0.62rem",
+                      color: tChecklist.every(Boolean) ? "var(--ink)" : "var(--muted)",
+                    }}
+                  >
+                    {tChecklist.filter(Boolean).length}/{PRE_TRADE_RULES.length} Checked
+                  </span>
+                </div>
+                <div className="grid-2" style={{ gap: "0.45rem 1rem" }}>
+                  {PRE_TRADE_RULES.map((rule, idx) => (
+                    <label
+                      key={rule}
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "0.5rem",
+                        fontSize: "0.8rem",
+                        color: tChecklist[idx] ? "var(--ink)" : "var(--ink-soft)",
+                        cursor: "pointer",
+                      }}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={tChecklist[idx]}
+                        onChange={(e) =>
+                          setTChecklist((prev) =>
+                            prev.map((val, i) => (i === idx ? e.target.checked : val))
+                          )
+                        }
+                      />
+                      <span>{rule}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
 
               <div style={{ display: "flex", flexWrap: "wrap", gap: "0.8rem", alignItems: "center" }}>
                 <label className="btn-outline" style={{ padding: "0.55rem 0.95rem", cursor: "pointer" }}>
@@ -1779,6 +1967,16 @@ export default function StudioDashboardPage() {
               Save Settings
             </button>
           </div>
+        )}
+        {/* 13 PITCH CRAFTER (Private AI Outreach Tool) */}
+        {active === "pitches" && (
+          <PitchCrafterClient
+            pitches={pitches}
+            setPitches={setPitches}
+            ventures={ventures}
+            projects={projects}
+            flash={flash}
+          />
         )}
       </div>
     </div>
