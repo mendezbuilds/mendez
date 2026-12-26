@@ -564,7 +564,7 @@ export default async function HomePage() {
         </section>
       )}
 
-      {/* F. Capabilities & How We Work (Client-Converting Section) */}
+      {/* F. Editorial Service Directory (Bespoke 3D Visual Panels) */}
       <section className="band-pure" style={{ padding: "clamp(5rem, 9vw, 8rem) 0" }}>
         <div className="shell">
           <Reveal>
@@ -580,115 +580,149 @@ export default async function HomePage() {
             >
               <div>
                 <p className="inst-label" style={{ color: "var(--muted)" }}>
-                  05 / Working Together
+                  05 / Private Office Services
                 </p>
                 <h2 className="section-display" style={{ marginTop: "0.75rem" }}>
-                  Capabilities.
+                  Engagements.
                 </h2>
               </div>
-              <Link href="/contact" className="btn-primary">
-                Discuss a Scope →
+              <Link href="/services" className="btn-primary">
+                View All Services →
               </Link>
             </div>
 
-            <div
-              className="grid-2"
-              style={{
-                gap: 0,
-                borderTop: "1px solid var(--rule)",
-                borderLeft: "1px solid var(--rule)",
-              }}
-            >
+            <div className="grid-2" style={{ gap: "2rem" }}>
               {[
                 {
                   index: "01",
-                  title: "Product & Full-Stack Systems",
-                  body: "End-to-end architecture for web applications, platforms, client portals, dashboards, and Supabase/PostgreSQL backends — built to ship in production, not as disposable mockups.",
-                  deliverables: "Next.js · TypeScript · APIs · CMS · Deployment",
+                  eyebrow: "DIGITAL PRESENCE",
+                  title: "Websites & Digital Experiences",
+                  body: "Premium websites, landing pages, and digital platforms designed around clear business goals.",
+                  price: "From $500",
+                  cta: "Explore service →",
+                  href: "/services#launch-build",
+                  image: "/images/services/websites.jpg",
+                  alt: "Minimalist brushed-aluminum and smoked-glass website interface render",
                 },
                 {
                   index: "02",
-                  title: "Web3, On-Chain & Access Systems",
-                  body: "Token-gated access protocols, wallet verification hubs, smart contract integrations, and DeFi interfaces engineered with clean security boundaries.",
-                  deliverables: "Solidity · Viem / Wagmi · Multi-Chain Verification",
+                  eyebrow: "INTELLIGENT SYSTEMS",
+                  title: "AI & Automation",
+                  body: "AI assistants, intelligent workflows, business automation, and custom integrations.",
+                  price: "Custom quote",
+                  cta: "Explore service →",
+                  href: "/services#add-ons",
+                  image: "/images/services/ai-automation.jpg",
+                  alt: "Floating aluminum and frosted glass neural lattice render",
                 },
                 {
                   index: "03",
-                  title: "AI, Automation & Interactive Builds",
-                  body: "Applied AI workflows, internal operations tooling, data pipelines, and interactive software experiments — including Godot prototypes and custom engines.",
-                  deliverables: "Automation · AI Agents · Tooling · Godot",
+                  eyebrow: "PRODUCT ENGINEERING",
+                  title: "Full-Stack & Web3 Development",
+                  body: "Web applications, dashboards, blockchain products, smart contracts, and infrastructure.",
+                  price: "From $1,000",
+                  cta: "Explore service →",
+                  href: "/services#full-system",
+                  image: "/images/services/fullstack-web3.jpg",
+                  alt: "Interlocking matte obsidian and aluminum software and cryptographic cube planes",
                 },
                 {
                   index: "04",
-                  title: "Ventures, Strategy & Brand Partnerships",
-                  body: "Selective collaborations with founders and brands on product direction, paid media/marketing campaigns, positioning, and long-horizon partnerships under Mendez Empire.",
-                  deliverables: "Advisory · Brand Campaigns · Partnerships",
+                  eyebrow: "BESPOKE ENGAGEMENTS",
+                  title: "Technical Consulting & Custom Builds",
+                  body: "Technical strategy, product architecture, integrations, and ongoing engineering engagements.",
+                  price: "Scoped individually",
+                  cta: "Discuss a project →",
+                  href: "/services#custom-engagement",
+                  image: "/images/services/consulting.jpg",
+                  alt: "Architectural blueprint sculpture with brushed steel drafting lines and scale blocks",
                 },
-              ].map((cap) => (
-                <div key={cap.index} className="cap-card">
-                  <div>
-                    <p className="inst-label cap-muted" style={{ fontSize: "0.64rem" }}>
-                      {cap.index} / Engagement Track
-                    </p>
-                    <h3
-                      className="font-display"
-                      style={{ fontSize: "clamp(1.75rem, 2.8vw, 2.3rem)", marginTop: "0.85rem" }}
-                    >
-                      {cap.title}
-                    </h3>
-                    <p
-                      className="cap-muted"
-                      style={{ marginTop: "0.9rem", fontSize: "0.94rem", lineHeight: 1.75 }}
-                    >
-                      {cap.body}
-                    </p>
+              ].map((svc) => (
+                <Link key={svc.index} href={svc.href} className="service-dir-card">
+                  <div className="service-dir-media">
+                    <Image
+                      src={svc.image}
+                      alt={svc.alt}
+                      fill
+                      sizes="(max-width: 960px) 100vw, 48vw"
+                      className="service-dir-img"
+                      style={{ objectFit: "cover", objectPosition: "center" }}
+                    />
                   </div>
-                  <p className="inst-label cap-muted" style={{ fontSize: "0.64rem" }}>
-                    {cap.deliverables}
-                  </p>
-                </div>
+                  <div className="service-dir-body">
+                    <div>
+                      <p className="inst-label" style={{ fontSize: "0.6rem", color: "var(--muted)" }}>
+                        {svc.index} / {svc.eyebrow}
+                      </p>
+                      <h3
+                        className="font-display"
+                        style={{
+                          fontSize: "clamp(1.75rem, 2.6vw, 2.2rem)",
+                          marginTop: "0.6rem",
+                          lineHeight: 1.08,
+                          color: "var(--ink)",
+                        }}
+                      >
+                        {svc.title}
+                      </h3>
+                      <p
+                        style={{
+                          marginTop: "0.75rem",
+                          fontSize: "0.93rem",
+                          lineHeight: 1.65,
+                          color: "var(--ink-soft)",
+                        }}
+                      >
+                        {svc.body}
+                      </p>
+                    </div>
+                    <div
+                      style={{
+                        paddingTop: "1.1rem",
+                        borderTop: "1px solid var(--rule)",
+                        display: "flex",
+                        flexWrap: "wrap",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        gap: "0.75rem",
+                      }}
+                    >
+                      <span
+                        style={{
+                          fontWeight: 600,
+                          fontSize: "0.94rem",
+                          color: "var(--ink)",
+                        }}
+                      >
+                        {svc.price}
+                      </span>
+                      <span className="inst-label service-dir-cta" style={{ fontSize: "0.62rem", color: "var(--ink)" }}>
+                        {svc.cta}
+                      </span>
+                    </div>
+                  </div>
+                </Link>
               ))}
             </div>
 
-            {/* 3-Step Execution Standard */}
             <div
-              className="grid-3"
               style={{
-                marginTop: "3.5rem",
-                paddingTop: "2.5rem",
+                marginTop: "2.75rem",
+                paddingTop: "2rem",
                 borderTop: "1px solid var(--rule)",
-                gap: "2.5rem",
+                display: "flex",
+                flexWrap: "wrap",
+                justifyContent: "space-between",
+                alignItems: "center",
+                gap: "1rem",
               }}
             >
-              {[
-                {
-                  step: "PHASE 01",
-                  title: "Scope & Alignment",
-                  desc: "Clarify objectives, constraints, deliverables, and timeline upfront — no vague promises or creeping ambiguity.",
-                },
-                {
-                  step: "PHASE 02",
-                  title: "Phased Execution",
-                  desc: "Software and creative deliverables ship in clear, reviewable milestones with proactive communication throughout.",
-                },
-                {
-                  step: "PHASE 03",
-                  title: "Handover & Scale",
-                  desc: "Clean repositories, documentation, security checks, and scalable foundations built to outlast launch day.",
-                },
-              ].map((item) => (
-                <div key={item.step}>
-                  <p className="inst-label" style={{ color: "var(--muted)", fontSize: "0.64rem" }}>
-                    {item.step}
-                  </p>
-                  <p className="font-display" style={{ fontSize: "1.6rem", marginTop: "0.5rem" }}>
-                    {item.title}
-                  </p>
-                  <p style={{ fontSize: "0.9rem", color: "var(--ink-soft)", marginTop: "0.55rem", lineHeight: 1.7 }}>
-                    {item.desc}
-                  </p>
-                </div>
-              ))}
+              <p style={{ fontSize: "0.92rem", color: "var(--muted)", maxWidth: "560px", lineHeight: 1.6 }}>
+                Every engagement includes clear scope, phased milestones, post-launch bug-fix assurance, and full ownership handover.
+              </p>
+              <Link href="/services" className="btn-outline">
+                View All Services &amp; Terms →
+              </Link>
             </div>
           </Reveal>
         </div>

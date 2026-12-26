@@ -247,7 +247,9 @@ export default function ServicesPage() {
             {PACKAGES.map((pkg) => (
               <div
                 key={pkg.index}
+                id={pkg.index === "01" ? "launch-build" : "full-system"}
                 style={{
+                  scrollMarginTop: "6rem",
                   background: pkg.dark ? "var(--obsidian)" : "var(--canvas)",
                   color: pkg.dark ? "var(--obsidian-ink)" : "var(--ink)",
                   border: pkg.dark ? "1px solid var(--obsidian)" : "1px solid var(--rule-strong)",
@@ -355,7 +357,9 @@ export default function ServicesPage() {
 
           {/* 03 / Custom Engagement */}
           <div
+            id="custom-engagement"
             style={{
+              scrollMarginTop: "6rem",
               marginTop: "2rem",
               border: "1px solid var(--rule-strong)",
               background: "var(--bg)",
@@ -612,7 +616,7 @@ export default function ServicesPage() {
             </div>
 
             {/* Optional Add-Ons Table */}
-            <div>
+            <div id="add-ons" style={{ scrollMarginTop: "6rem" }}>
               <p className="inst-label" style={{ color: "var(--muted)" }}>
                 Optional Extensions
               </p>
