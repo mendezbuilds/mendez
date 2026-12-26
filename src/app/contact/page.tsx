@@ -71,6 +71,12 @@ export default async function ContactPage() {
           className="inst-label"
         >
           <span style={{ color: "var(--obsidian-muted)" }}>Direct Channels</span>
+          <a href={`mailto:${BRAND.email}`} style={{ textTransform: "none", letterSpacing: "0.04em" }}>
+            {BRAND.email} ↗
+          </a>
+          <a href={`mailto:${BRAND.generalEmail}`} style={{ textTransform: "none", letterSpacing: "0.04em" }}>
+            {BRAND.generalEmail} ↗
+          </a>
           {socials.twitterUrl && (
             <a href={socials.twitterUrl} target="_blank" rel="noopener noreferrer">
               X / {BRAND.handle} ↗

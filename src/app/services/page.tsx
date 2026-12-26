@@ -722,6 +722,23 @@ export default function ServicesPage() {
             className="btn-obs-primary"
             style={{ marginTop: "0.5rem" }}
           />
+          <p
+            style={{
+              marginTop: "0.5rem",
+              fontSize: "0.82rem",
+              color: "var(--obsidian-muted)",
+              fontFamily: "var(--font-mono)",
+            }}
+          >
+            Or email directly:{" "}
+            <a href={`mailto:${BRAND.email}`} style={{ color: "var(--obsidian-ink)", textDecoration: "underline", textUnderlineOffset: "4px" }}>
+              {BRAND.email}
+            </a>
+            {" · "}
+            <a href={`mailto:${BRAND.generalEmail}`} style={{ color: "var(--obsidian-ink)", textDecoration: "underline", textUnderlineOffset: "4px" }}>
+              {BRAND.generalEmail}
+            </a>
+          </p>
         </div>
       </section>
     </div>

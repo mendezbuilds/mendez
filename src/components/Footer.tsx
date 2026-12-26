@@ -83,6 +83,12 @@ export default function Footer({ socials }: { socials?: SocialLinks }) {
             © {year} {BRAND.name} · {BRAND.handle} · {FUTURE_DOMAIN}
           </span>
           <div style={{ display: "flex", flexWrap: "wrap", gap: "1.5rem", alignItems: "center" }}>
+            <a href={`mailto:${BRAND.email}`} style={{ textTransform: "none", letterSpacing: "0.04em" }}>
+              {BRAND.email}
+            </a>
+            <a href={`mailto:${BRAND.generalEmail}`} style={{ textTransform: "none", letterSpacing: "0.04em" }}>
+              {BRAND.generalEmail}
+            </a>
             {socials?.githubUrl && (
               <a href={socials.githubUrl} target="_blank" rel="noopener noreferrer">
                 GitHub

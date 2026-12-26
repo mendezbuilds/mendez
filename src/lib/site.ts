@@ -12,6 +12,8 @@ export const BRAND = {
   officeLabel: "Private Office",
   ecosystem: "Mendez Empire",
   handle: "@mendezbuilds",
+  email: "mendez@mendezbuilds.xyz",
+  generalEmail: "hello@mendezbuilds.xyz",
   location: "Lagos, Nigeria",
   timezone: "Africa/Lagos",
   tagline: "A mind for ideas. An instinct for building.",
