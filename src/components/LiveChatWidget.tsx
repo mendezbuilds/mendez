@@ -52,12 +52,45 @@ export default function LiveChatWidget() {
   const [showProfileRow, setShowProfileRow] = useState(false);
   const [pendingFile, setPendingFile] = useState<File | null>(null);
   const [pendingPreview, setPendingPreview] = useState<string>("");
+  const [vvStyle, setVvStyle] = useState<React.CSSProperties | undefined>(undefined);
 
   const listEndRef = useRef<HTMLDivElement | null>(null);
   const openRef = useRef(false);
 
   useEffect(() => {
     openRef.current = open;
+  }, [open]);
+
+  // Keep mobile chat drawer locked tightly above the on-screen keyboard + prevent background scroll scatter
+  useEffect(() => {
+    if (!open || typeof window === "undefined") return;
+    const isMobile = window.matchMedia("(max-width: 640px)").matches;
+    if (!isMobile) return;
+
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const updateViewport = () => {
+      const vv = window.visualViewport;
+      if (!vv) return;
+      setVvStyle({
+        height: `${vv.height}px`,
+        top: `${vv.offsetTop}px`,
+        bottom: "auto",
+      });
+    };
+
+    updateViewport();
+    const vv = window.visualViewport;
+    vv?.addEventListener("resize", updateViewport);
+    vv?.addEventListener("scroll", updateViewport);
+
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      setVvStyle(undefined);
+      vv?.removeEventListener("resize", updateViewport);
+      vv?.removeEventListener("scroll", updateViewport);
+    };
   }, [open]);
 
   const isHiddenRoute = pathname.startsWith("/studio") || pathname.startsWith("/admin");
@@ -297,22 +330,15 @@ export default function LiveChatWidget() {
 
   return (
     <div
-      style={{
-        position: "fixed",
-        right: "clamp(1rem, 2.5vw, 1.75rem)",
-        bottom: "clamp(1rem, 2.5vw, 1.75rem)",
-        zIndex: 900,
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "flex-end",
-        gap: "0.75rem",
-      }}
+      className={`live-chat-dock${open ? " is-open" : ""}`}
+      style={open && vvStyle ? vvStyle : undefined}
     >
       {/* Live Chat Drawer */}
       {open && (
         <section
           role="dialog"
           aria-label="Live chat with Mendez"
+          className="live-chat-drawer"
           onPaste={(e) => {
             const items = e.clipboardData?.items;
             if (!items) return;
@@ -326,17 +352,6 @@ export default function LiveChatWidget() {
                 }
               }
             }
-          }}
-          style={{
-            width: "min(380px, calc(100vw - 2rem))",
-            height: "min(540px, calc(100vh - 6.5rem))",
-            background: "var(--canvas)",
-            color: "var(--ink)",
-            border: "1px solid var(--rule-strong)",
-            boxShadow: "0 20px 50px rgba(0, 0, 0, 0.22)",
-            display: "flex",
-            flexDirection: "column",
-            overflow: "hidden",
           }}
         >
           {/* Header */}
@@ -424,14 +439,14 @@ export default function LiveChatWidget() {
                 onChange={(e) => setVisitorName(e.target.value)}
                 placeholder="Your name"
                 className="studio-input"
-                style={{ padding: "0.42rem 0.55rem", fontSize: "0.78rem" }}
+                style={{ padding: "0.42rem 0.55rem" }}
               />
               <input
                 value={visitorContact}
                 onChange={(e) => setVisitorContact(e.target.value)}
                 placeholder="X / Email / TG"
                 className="studio-input"
-                style={{ padding: "0.42rem 0.55rem", fontSize: "0.78rem" }}
+                style={{ padding: "0.42rem 0.55rem" }}
               />
             </div>
           )}
@@ -651,10 +666,9 @@ export default function LiveChatWidget() {
               className="studio-input"
               style={{
                 flex: 1,
-                minHeight: "36px",
+                minHeight: "40px",
                 maxHeight: "96px",
                 padding: "0.52rem 0.65rem",
-                fontSize: "0.84rem",
                 resize: "none",
               }}
             />
@@ -679,6 +693,7 @@ export default function LiveChatWidget() {
       <button
         type="button"
         onClick={handleToggle}
+        className="live-chat-launcher"
         aria-label={open ? "Close live chat" : "Open live chat with Mendez"}
         style={{
           position: "relative",
