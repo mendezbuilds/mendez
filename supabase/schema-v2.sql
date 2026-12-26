@@ -347,7 +347,8 @@ create policy "Authenticated admins manage chat messages"
   with check (coalesce((auth.jwt() -> 'app_metadata' ->> 'role'), '') = 'admin' or (select auth.uid()) is not null);
 
 -- Private-safe grants: anon gets NO direct table read/write on chat tables (server verifies per-thread secret token)
-grant all on public.chat_threads, public.chat_messages to authenticated;
+grant all on public.chat_threads, public.chat_messages to authenticated, service_role;
+grant all on public.site_settings, public.ventures, public.journal_entries, public.now_entries, public.media_assets, public.trade_logs, public.courses, public.enquiries, public.pitches to service_role;
 
 -- Public-read storage buckets (images, videos, avatars, chat-uploads)
 insert into storage.buckets (id, name, public)
@@ -395,7 +396,7 @@ create policy "Authenticated admins manage projects"
   with check (coalesce((auth.jwt() -> 'app_metadata' ->> 'role'), '') = 'admin' or (select auth.uid()) is not null);
 
 grant select on public.projects to anon, authenticated;
-grant all on public.projects to authenticated;
+grant all on public.projects to authenticated, service_role;
 
 -- Storage RLS policies for Studio uploads (images, videos, avatars)
 drop policy if exists "Public read studio media buckets" on storage.objects;
