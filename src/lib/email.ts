@@ -79,7 +79,7 @@ export async function sendEnquiryEmails(
 
   const fromAddress =
     (process.env.RESEND_FROM_EMAIL || "").trim() ||
-    `${BRAND.name} ${BRAND.officeLabel} <${BRAND.generalEmail}>`;
+    `${BRAND.name} ${BRAND.officeLabel} <${BRAND.officeEmail}>`;
   const notifyTo =
     (process.env.RESEND_NOTIFY_EMAIL || "").trim() || BRAND.email;
 
