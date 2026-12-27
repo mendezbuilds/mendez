@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { sendEnquiryEmails } from "@/lib/email";
 import { supabase } from "@/lib/supabase";
 
 const RATE_WINDOW_MS = 60_000;
@@ -62,6 +63,7 @@ export async function POST(req: NextRequest) {
   const id = `ENQ-${Date.now()}`;
   let persisted = false;
   let emailed = false;
+  let autoReplied = false;
 
   if (supabase) {
     const { error } = await supabase.from("enquiries").insert({
@@ -76,9 +78,23 @@ export async function POST(req: NextRequest) {
     if (!error) persisted = true;
   }
 
-  // Optional server-side Web3Forms forwarding when key is set in env
+  // Primary email provider: Resend (instant 24-hour auto-reply to sender + notification to Mendez)
+  const resendResult = await sendEnquiryEmails({
+    id,
+    name,
+    email,
+    organization,
+    enquiryType,
+    message,
+  });
+  if (resendResult.configured) {
+    emailed = resendResult.adminSent;
+    autoReplied = resendResult.autoReplySent;
+  }
+
+  // Optional fallback/secondary Web3Forms forwarding if configured and Resend didn't send admin alert
   const web3Key = process.env.WEB3FORMS_ACCESS_KEY;
-  if (web3Key) {
+  if (web3Key && !emailed) {
     try {
       const res = await fetch("https://api.web3forms.com/submit", {
         method: "POST",
@@ -102,9 +118,11 @@ export async function POST(req: NextRequest) {
     id,
     persisted,
     emailed,
-    message:
-      persisted || emailed
-        ? "Enquiry received by the Private Office."
-        : "Enquiry validated locally. Configure Supabase or WEB3FORMS_ACCESS_KEY in env for live persistence.",
+    autoReplied,
+    message: autoReplied
+      ? "Enquiry received — a confirmation email is on its way. You'll hear from me within 24 hours."
+      : persisted || emailed
+      ? "Enquiry received by the Private Office. You'll hear from me within 24 hours."
+      : "Enquiry validated locally. Configure Supabase or RESEND_API_KEY in env for live delivery.",
   });
 }

@@ -184,7 +184,7 @@ export default function ContactForm() {
           {loading ? "Transmitting..." : "Submit Enquiry →"}
         </button>
         <span className="inst-label" style={{ color: "var(--muted)", fontSize: "0.64rem" }}>
-          Server-validated · Spam protected
+          Reply within 24 hours · Spam protected
         </span>
       </div>
     </form>
