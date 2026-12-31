@@ -128,6 +128,11 @@ export default async function HomePage() {
                 <Link href="/work" className="btn-outline">
                   Archive &amp; GitHub
                 </Link>
+                {motionVideos.length > 0 && (
+                  <a href="#motion-reel" className="btn-outline">
+                    Watch Motion Reel ({motionVideos.length}) ↓
+                  </a>
+                )}
               </div>
             </div>
 
@@ -739,8 +744,10 @@ export default async function HomePage() {
       {/* Automatic Live Motion & Films Reel Band (appears once videos are published) */}
       {motionVideos.length > 0 && (
         <section
+          id="motion-reel"
           className="band-obsidian"
           style={{
+            scrollMarginTop: "5rem",
             padding: "clamp(4.5rem, 8vw, 7rem) 0",
             borderBottom: "1px solid var(--obsidian-rule)",
           }}

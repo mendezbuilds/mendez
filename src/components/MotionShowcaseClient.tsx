@@ -317,11 +317,21 @@ export default function MotionShowcaseClient({
   }
 
   const ordered = [...videos].sort((a, b) => Number(b.featured) - Number(a.featured));
-  const [featuredVideo, ...restVideos] = compact ? ordered.slice(0, 3) : ordered;
+  const list = compact ? ordered.slice(0, 4) : ordered;
+
+  // Smart balanced grid:
+  // - 1 video  -> single full-width featured stage
+  // - 2 videos -> balanced 2-column side-by-side stage (zero empty slot!)
+  // - 3+ videos -> 1 full-width featured stage + balanced 2-column grid below
+  const useTwoUpOnly = list.length === 2;
+  const featuredVideo: MediaAsset | null = useTwoUpOnly ? null : list[0];
+  const restVideos: MediaAsset[] = useTwoUpOnly ? list : list.slice(1);
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "1.75rem" }}>
-      <LiveVideoTile asset={featuredVideo} featured onExpand={setActive} />
+      {featuredVideo && (
+        <LiveVideoTile asset={featuredVideo} featured onExpand={setActive} />
+      )}
 
       {restVideos.length > 0 && (
         <div className="grid-2" style={{ gap: "1.75rem" }}>
