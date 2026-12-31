@@ -3,9 +3,12 @@ import Link from "next/link";
 import Reveal from "@/components/Reveal";
 import HeroParallax from "@/components/HeroParallax";
 import CrestMark from "@/components/CrestMark";
+import MotionShowcaseClient from "@/components/MotionShowcaseClient";
+import { resolveMediaKind } from "@/lib/media-utils";
 import { BRAND } from "@/lib/site";
 import {
   getJournalEntries,
+  getMediaAssets,
   getNowEntries,
   getProjects,
   getSiteSettings,
@@ -16,15 +19,20 @@ import { fetchGitHubRepos } from "@/lib/github";
 export const revalidate = 60;
 
 export default async function HomePage() {
-  const [settings, nowItems, ventures, projects, journal, ghRepos] =
+  const [settings, nowItems, ventures, projects, journal, mediaAssets, ghRepos] =
     await Promise.all([
       getSiteSettings(),
       getNowEntries(),
       getVentures(false),
       getProjects(),
       getJournalEntries(false),
+      getMediaAssets(false),
       fetchGitHubRepos(false),
     ]);
+
+  const motionVideos = mediaAssets.filter(
+    (item) => item.kind === "video" || resolveMediaKind(item.url, item.kind) !== "image"
+  );
 
   const flagship = ventures.find((v) => v.isFlagship) || ventures[0];
   const otherVentures = ventures.filter((v) => v.slug !== flagship?.slug);
@@ -727,6 +735,45 @@ export default async function HomePage() {
           </Reveal>
         </div>
       </section>
+
+      {/* Automatic Live Motion & Films Reel Band (appears once videos are published) */}
+      {motionVideos.length > 0 && (
+        <section
+          className="band-obsidian"
+          style={{
+            padding: "clamp(4.5rem, 8vw, 7rem) 0",
+            borderBottom: "1px solid var(--obsidian-rule)",
+          }}
+        >
+          <div className="shell">
+            <Reveal>
+              <div
+                style={{
+                  display: "flex",
+                  flexWrap: "wrap",
+                  alignItems: "flex-end",
+                  justifyContent: "space-between",
+                  gap: "1.5rem",
+                  marginBottom: "2.75rem",
+                }}
+              >
+                <div>
+                  <p className="inst-label" style={{ color: "var(--obsidian-muted)" }}>
+                    Motion Reel · Playing Live
+                  </p>
+                  <h2 className="section-display" style={{ marginTop: "0.75rem" }}>
+                    Motion &amp; Films.
+                  </h2>
+                </div>
+                <Link href="/motion" className="btn-obs-primary">
+                  Open Screening Room →
+                </Link>
+              </div>
+              <MotionShowcaseClient videos={motionVideos} compact />
+            </Reveal>
+          </div>
+        </section>
+      )}
 
       {/* Public Trading Desk & Learn Hub Dual Preview Band */}
       <section className="band-obsidian" style={{ padding: "clamp(4.5rem, 8vw, 7rem) 0" }}>

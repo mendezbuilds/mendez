@@ -35,7 +35,10 @@ export default async function MediaPage() {
             Curated photography, playable videos (MP4/WebM &amp; embeds), architectural
             studies, appearances, and selected publications.
           </p>
-          <div style={{ marginTop: "1.75rem" }}>
+          <div style={{ marginTop: "1.75rem", display: "flex", flexWrap: "wrap", gap: "0.75rem" }}>
+            <Link href="/motion" className="btn-primary">
+              Motion &amp; Films (/motion) →
+            </Link>
             <Link href="/learn" className="btn-outline">
               Courses &amp; Build Tutorials (/learn) →
             </Link>

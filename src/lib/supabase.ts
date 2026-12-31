@@ -618,6 +618,12 @@ export async function upsertMediaAsset(asset: MediaAsset): Promise<void> {
   if (error) throw error;
 }
 
+export async function deleteMediaAsset(id: string): Promise<void> {
+  const client = requireSupabase();
+  const { error } = await client.from("media_assets").delete().eq("id", id);
+  if (error) throw error;
+}
+
 export async function updateEnquiryStatus(
   id: string,
   status: Enquiry["status"]

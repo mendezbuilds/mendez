@@ -42,6 +42,7 @@ export const FULL_INDEX_NAV = [
   { href: "/now", label: "Current Focus", index: "06" },
   { href: "/learn", label: "Learn & Courses", index: "07" },
   { href: "/media", label: "Media & Video", index: "08" },
-  { href: "/services", label: "Client Services", index: "09" },
-  { href: "/contact", label: "Private Enquiries", index: "10" },
+  { href: "/motion", label: "Motion & Films", index: "09" },
+  { href: "/services", label: "Client Services", index: "10" },
+  { href: "/contact", label: "Private Enquiries", index: "11" },
 ] as const;

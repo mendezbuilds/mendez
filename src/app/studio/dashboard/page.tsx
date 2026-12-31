@@ -7,6 +7,7 @@ import CrestMark from "@/components/CrestMark";
 import PitchCrafterClient from "@/components/PitchCrafterClient";
 import StudioLiveInbox from "@/components/StudioLiveInbox";
 import { encodeImageForAI } from "@/lib/image-resize";
+import { getEmbedUrl, resolveMediaKind } from "@/lib/media-utils";
 import {
   DEFAULT_COURSES,
   DEFAULT_ENQUIRIES,
@@ -20,6 +21,7 @@ import {
 } from "@/lib/content-defaults";
 import {
   deleteCourse,
+  deleteMediaAsset,
   deleteNowEntry,
   deleteProject,
   deleteTradeLog,
@@ -173,6 +175,8 @@ export default function StudioDashboardPage() {
   const [newMediaUrl, setNewMediaUrl] = useState("");
   const [newMediaKind, setNewMediaKind] = useState<MediaAsset["kind"]>("video");
   const [newMediaCaption, setNewMediaCaption] = useState("");
+  const [newMediaExternalUrl, setNewMediaExternalUrl] = useState("");
+  const [newMediaFeatured, setNewMediaFeatured] = useState(false);
   const [mediaUploading, setMediaUploading] = useState(false);
 
   const [newProjTitle, setNewProjTitle] = useState("");
@@ -1244,12 +1248,19 @@ export default function StudioDashboardPage() {
         {/* 05 MEDIA — Native Image & Playable Video Uploader */}
         {active === "media" && (
           <div>
-            <p className="inst-label" style={{ color: "var(--muted)" }}>Visual Record &amp; Playable Video</p>
-            <h1 className="section-display" style={{ marginTop: "0.5rem", marginBottom: "1rem" }}>Media.</h1>
-            <p style={{ color: "var(--ink-soft)", maxWidth: "620px", marginBottom: "2rem", fontSize: "0.92rem" }}>
-              Upload an image or playable video file (<strong>MP4 / WebM / MOV</strong>), or paste a direct
-              video / YouTube / Vimeo URL. Videos uploaded here play natively on <code>/media</code> and inside
-              the Cinema viewer.
+            <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "end", gap: "1rem", marginBottom: "1rem" }}>
+              <div>
+                <p className="inst-label" style={{ color: "var(--muted)" }}>Visual Record &amp; Live Motion Videos</p>
+                <h1 className="section-display" style={{ marginTop: "0.5rem" }}>Media.</h1>
+              </div>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "0.65rem" }}>
+                <Link href="/motion" className="btn-outline">View /motion ↗</Link>
+                <Link href="/media" className="btn-outline">View /media ↗</Link>
+              </div>
+            </div>
+            <p style={{ color: "var(--ink-soft)", maxWidth: "640px", marginBottom: "2rem", fontSize: "0.92rem" }}>
+              Upload a motion video file (<strong>MP4 / WebM / MOV</strong>), or paste a direct
+              video / YouTube / Vimeo / Cloudflare Stream / Loom URL. Every video plays <strong>live</strong> on <code>/motion</code>, <code>/media</code>, and automatically in the homepage Motion Reel band.
             </p>
             <form
               onSubmit={async (e) => {
@@ -1261,14 +1272,15 @@ export default function StudioDashboardPage() {
                   url: newMediaUrl.trim(),
                   kind: newMediaKind,
                   caption: newMediaCaption.trim(),
-                  featured: false,
+                  externalUrl: newMediaExternalUrl.trim() || undefined,
+                  featured: newMediaFeatured,
                   published: true,
                 };
                 try {
                   if (isSupabaseConfigured) {
                     await upsertMediaAsset(asset);
                     await loadAll();
-                    flash(`Saved "${asset.title}" to Media.`);
+                    flash(`Published "${asset.title}" live to /motion & /media.`);
                   } else {
                     setMedia((prev) => [asset, ...prev]);
                     flash(`Preview added locally: "${asset.title}" (connect Supabase to persist).`);
@@ -1276,6 +1288,8 @@ export default function StudioDashboardPage() {
                   setNewMediaTitle("");
                   setNewMediaUrl("");
                   setNewMediaCaption("");
+                  setNewMediaExternalUrl("");
+                  setNewMediaFeatured(false);
                 } catch (err) {
                   flash(err instanceof Error ? err.message : "Failed to save media.");
                 }
@@ -1327,6 +1341,22 @@ export default function StudioDashboardPage() {
                 className="studio-input"
               />
 
+              <input
+                value={newMediaExternalUrl}
+                onChange={(e) => setNewMediaExternalUrl(e.target.value)}
+                placeholder="External link / X post / live project URL (optional)"
+                className="studio-input"
+              />
+
+              <label style={{ display: "inline-flex", alignItems: "center", gap: "0.55rem", fontSize: "0.84rem", cursor: "pointer", width: "fit-content" }}>
+                <input
+                  type="checkbox"
+                  checked={newMediaFeatured}
+                  onChange={(e) => setNewMediaFeatured(e.target.checked)}
+                />
+                <span>Pin as Featured Motion Reel (top hero slot on /motion &amp; homepage)</span>
+              </label>
+
               <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "1rem" }}>
                 <label className="btn-outline" style={{ padding: "0.6rem 1rem", cursor: "pointer" }}>
                   {mediaUploading ? "Uploading..." : "Upload File (Image / Video) ↑"}
@@ -1367,31 +1397,92 @@ export default function StudioDashboardPage() {
                 </button>
               </div>
 
-              {newMediaUrl && newMediaKind === "video" && (
+              {newMediaUrl && resolveMediaKind(newMediaUrl, newMediaKind) === "embed" && getEmbedUrl(newMediaUrl) && (
+                <div style={{ border: "1px solid var(--ink)", background: "#000", marginTop: "0.5rem", aspectRatio: "16 / 9" }}>
+                  <iframe
+                    src={getEmbedUrl(newMediaUrl) || undefined}
+                    title="Embed preview"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                    style={{ width: "100%", height: "100%", border: 0, display: "block" }}
+                  />
+                </div>
+              )}
+
+              {newMediaUrl && resolveMediaKind(newMediaUrl, newMediaKind) === "video" && (
                 <div style={{ border: "1px solid var(--ink)", background: "#000", marginTop: "0.5rem" }}>
-                  <video src={newMediaUrl} controls playsInline preload="metadata" style={{ width: "100%", maxHeight: "260px", display: "block" }} />
+                  <video src={newMediaUrl} controls autoPlay muted loop playsInline preload="auto" style={{ width: "100%", maxHeight: "260px", display: "block" }} />
                 </div>
               )}
             </form>
 
             <div className="grid-3" style={{ gap: "1.25rem" }}>
               {media.map((item) => {
-                const isVid = item.kind === "video" || /\.(mp4|webm|mov)(\?|$)/i.test(item.url) || item.url.startsWith("blob:");
+                const resolved = resolveMediaKind(item.url, item.kind);
+                const embed = resolved === "embed" ? getEmbedUrl(item.url) : null;
                 return (
-                  <div key={item.id} style={{ border: "1px solid var(--rule)", overflow: "hidden", background: "var(--canvas)" }}>
+                  <div key={item.id} style={{ border: "1px solid var(--rule)", overflow: "hidden", background: "var(--canvas)", display: "flex", flexDirection: "column" }}>
                     <div style={{ aspectRatio: "16 / 10", background: "var(--obsidian)" }}>
-                      {isVid ? (
-                        <video src={item.url} controls playsInline preload="metadata" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+                      {resolved === "embed" && embed ? (
+                        <iframe src={embed} title={item.title} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen style={{ width: "100%", height: "100%", border: 0, display: "block" }} />
+                      ) : resolved === "video" ? (
+                        <video src={item.url} controls muted loop playsInline preload="metadata" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
                       ) : (
                         /* eslint-disable-next-line @next/next/no-img-element */
                         <img src={item.url} alt={item.title} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
                       )}
                     </div>
-                    <div style={{ padding: "1rem" }}>
-                      <p style={{ fontWeight: 600 }}>{item.title}</p>
-                      <p className="inst-label" style={{ color: "var(--muted)", marginTop: "0.25rem", fontSize: "0.62rem" }}>
-                        {isVid ? "Playable Video" : item.kind}
-                      </p>
+                    <div style={{ padding: "1rem", display: "flex", flexDirection: "column", gap: "0.65rem", flex: 1 }}>
+                      <div>
+                        <p style={{ fontWeight: 600 }}>{item.title}</p>
+                        <p className="inst-label" style={{ color: "var(--muted)", marginTop: "0.25rem", fontSize: "0.62rem" }}>
+                          {resolved !== "image" ? "Motion / Playable Video" : item.kind}
+                          {item.featured ? " · FEATURED" : ""}
+                        </p>
+                      </div>
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: "0.45rem", marginTop: "auto" }}>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const updated = { ...item, featured: !item.featured };
+                            try {
+                              if (isSupabaseConfigured) {
+                                await upsertMediaAsset(updated);
+                                await loadAll();
+                              } else {
+                                setMedia((prev) => prev.map((x) => (x.id === item.id ? updated : x)));
+                              }
+                              flash(updated.featured ? `Pinned "${item.title}" as Featured.` : `Unpinned "${item.title}".`);
+                            } catch (err) {
+                              flash(err instanceof Error ? err.message : "Update failed.");
+                            }
+                          }}
+                          className={item.featured ? "btn-primary" : "btn-outline"}
+                          style={{ padding: "0.35rem 0.65rem", fontSize: "0.6rem" }}
+                        >
+                          {item.featured ? "Featured ★" : "Feature"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            try {
+                              if (isSupabaseConfigured) {
+                                await deleteMediaAsset(item.id);
+                                await loadAll();
+                              } else {
+                                setMedia((prev) => prev.filter((x) => x.id !== item.id));
+                              }
+                              flash(`Deleted "${item.title}".`);
+                            } catch (err) {
+                              flash(err instanceof Error ? err.message : "Delete failed.");
+                            }
+                          }}
+                          className="btn-outline"
+                          style={{ padding: "0.35rem 0.65rem", fontSize: "0.6rem" }}
+                        >
+                          Delete
+                        </button>
+                      </div>
                     </div>
                   </div>
                 );

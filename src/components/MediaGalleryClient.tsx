@@ -107,8 +107,11 @@ export default function MediaGalleryClient({ assets }: { assets: MediaAsset[] })
                     <video
                       src={asset.url}
                       controls
+                      autoPlay
+                      muted
+                      loop
                       playsInline
-                      preload="metadata"
+                      preload="auto"
                       style={{
                         width: "100%",
                         height: "100%",
