@@ -176,8 +176,15 @@ export default function StudioDashboardPage() {
   const [newMediaKind, setNewMediaKind] = useState<MediaAsset["kind"]>("video");
   const [newMediaCaption, setNewMediaCaption] = useState("");
   const [newMediaExternalUrl, setNewMediaExternalUrl] = useState("");
-  const [newMediaFeatured, setNewMediaFeatured] = useState(false);
   const [mediaUploading, setMediaUploading] = useState(false);
+  const [editingMediaId, setEditingMediaId] = useState<string | null>(null);
+  const [editMediaTitle, setEditMediaTitle] = useState("");
+  const [editMediaKind, setEditMediaKind] = useState<MediaAsset["kind"]>("video");
+  const [editMediaUrl, setEditMediaUrl] = useState("");
+  const [editMediaCaption, setEditMediaCaption] = useState("");
+  const [editMediaExternalUrl, setEditMediaExternalUrl] = useState("");
+  const [editMediaPublished, setEditMediaPublished] = useState(true);
+  const [editMediaUploading, setEditMediaUploading] = useState(false);
 
   const [newProjTitle, setNewProjTitle] = useState("");
   const [newProjSummary, setNewProjSummary] = useState("");
@@ -1273,7 +1280,7 @@ export default function StudioDashboardPage() {
                   kind: newMediaKind,
                   caption: newMediaCaption.trim(),
                   externalUrl: newMediaExternalUrl.trim() || undefined,
-                  featured: newMediaFeatured,
+                  featured: false,
                   published: true,
                 };
                 try {
@@ -1289,7 +1296,6 @@ export default function StudioDashboardPage() {
                   setNewMediaUrl("");
                   setNewMediaCaption("");
                   setNewMediaExternalUrl("");
-                  setNewMediaFeatured(false);
                 } catch (err) {
                   flash(err instanceof Error ? err.message : "Failed to save media.");
                 }
@@ -1347,15 +1353,6 @@ export default function StudioDashboardPage() {
                 placeholder="External link / X post / live project URL (optional)"
                 className="studio-input"
               />
-
-              <label style={{ display: "inline-flex", alignItems: "center", gap: "0.55rem", fontSize: "0.84rem", cursor: "pointer", width: "fit-content" }}>
-                <input
-                  type="checkbox"
-                  checked={newMediaFeatured}
-                  onChange={(e) => setNewMediaFeatured(e.target.checked)}
-                />
-                <span>Pin as Featured Motion Reel (top hero slot on /motion &amp; homepage)</span>
-              </label>
 
               <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "1rem" }}>
                 <label className="btn-outline" style={{ padding: "0.6rem 1rem", cursor: "pointer" }}>
@@ -1420,70 +1417,219 @@ export default function StudioDashboardPage() {
               {media.map((item) => {
                 const resolved = resolveMediaKind(item.url, item.kind);
                 const embed = resolved === "embed" ? getEmbedUrl(item.url) : null;
+                const isEditing = editingMediaId === item.id;
                 return (
-                  <div key={item.id} style={{ border: "1px solid var(--rule)", overflow: "hidden", background: "var(--canvas)", display: "flex", flexDirection: "column" }}>
-                    <div style={{ aspectRatio: "16 / 10", background: "var(--obsidian)" }}>
-                      {resolved === "embed" && embed ? (
-                        <iframe src={embed} title={item.title} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen style={{ width: "100%", height: "100%", border: 0, display: "block" }} />
-                      ) : resolved === "video" ? (
-                        <video src={item.url} controls muted loop playsInline preload="metadata" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
-                      ) : (
-                        /* eslint-disable-next-line @next/next/no-img-element */
-                        <img src={item.url} alt={item.title} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
-                      )}
-                    </div>
-                    <div style={{ padding: "1rem", display: "flex", flexDirection: "column", gap: "0.65rem", flex: 1 }}>
-                      <div>
-                        <p style={{ fontWeight: 600 }}>{item.title}</p>
-                        <p className="inst-label" style={{ color: "var(--muted)", marginTop: "0.25rem", fontSize: "0.62rem" }}>
-                          {resolved !== "image" ? "Motion / Playable Video" : item.kind}
-                          {item.featured ? " · FEATURED" : ""}
-                        </p>
+                  <div
+                    key={item.id}
+                    style={{
+                      border: isEditing ? "1px solid var(--ink)" : "1px solid var(--rule)",
+                      overflow: "hidden",
+                      background: "var(--canvas)",
+                      display: "flex",
+                      flexDirection: "column",
+                      gridColumn: isEditing ? "1 / -1" : undefined,
+                    }}
+                  >
+                    {!isEditing && (
+                      <div style={{ aspectRatio: "16 / 10", background: "var(--obsidian)" }}>
+                        {resolved === "embed" && embed ? (
+                          <iframe src={embed} title={item.title} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen style={{ width: "100%", height: "100%", border: 0, display: "block" }} />
+                        ) : resolved === "video" ? (
+                          <video src={item.url} controls muted loop playsInline preload="metadata" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+                        ) : (
+                          /* eslint-disable-next-line @next/next/no-img-element */
+                          <img src={item.url} alt={item.title} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+                        )}
                       </div>
-                      <div style={{ display: "flex", flexWrap: "wrap", gap: "0.45rem", marginTop: "auto" }}>
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            const updated = { ...item, featured: !item.featured };
-                            try {
-                              if (isSupabaseConfigured) {
-                                await upsertMediaAsset(updated);
-                                await loadAll();
-                              } else {
-                                setMedia((prev) => prev.map((x) => (x.id === item.id ? updated : x)));
-                              }
-                              flash(updated.featured ? `Pinned "${item.title}" as Featured.` : `Unpinned "${item.title}".`);
-                            } catch (err) {
-                              flash(err instanceof Error ? err.message : "Update failed.");
+                    )}
+
+                    {isEditing ? (
+                      <form
+                        onSubmit={async (e) => {
+                          e.preventDefault();
+                          if (!editMediaTitle.trim() || !editMediaUrl.trim()) return;
+                          const updated: MediaAsset = {
+                            ...item,
+                            title: editMediaTitle.trim(),
+                            kind: editMediaKind,
+                            url: editMediaUrl.trim(),
+                            caption: editMediaCaption.trim(),
+                            externalUrl: editMediaExternalUrl.trim() || undefined,
+                            featured: false,
+                            published: editMediaPublished,
+                          };
+                          try {
+                            if (isSupabaseConfigured) {
+                              await upsertMediaAsset(updated);
+                              await loadAll();
+                              flash(`Saved updates to "${updated.title}".`);
+                            } else {
+                              setMedia((prev) => prev.map((x) => (x.id === item.id ? updated : x)));
+                              flash(`Updated "${updated.title}" locally.`);
                             }
-                          }}
-                          className={item.featured ? "btn-primary" : "btn-outline"}
-                          style={{ padding: "0.35rem 0.65rem", fontSize: "0.6rem" }}
-                        >
-                          {item.featured ? "Featured ★" : "Feature"}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            try {
-                              if (isSupabaseConfigured) {
-                                await deleteMediaAsset(item.id);
-                                await loadAll();
-                              } else {
-                                setMedia((prev) => prev.filter((x) => x.id !== item.id));
+                            setEditingMediaId(null);
+                          } catch (err) {
+                            flash(err instanceof Error ? err.message : "Failed to update media.");
+                          }
+                        }}
+                        style={{ padding: "1.25rem", display: "flex", flexDirection: "column", gap: "0.85rem" }}
+                      >
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.75rem" }}>
+                          <p className="inst-label" style={{ fontSize: "0.62rem", color: "var(--muted)" }}>
+                            Editing Media Item
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => setEditingMediaId(null)}
+                            className="btn-outline"
+                            style={{ padding: "0.3rem 0.65rem", fontSize: "0.6rem" }}
+                          >
+                            Cancel
+                          </button>
+                        </div>
+
+                        <div className="grid-2" style={{ gap: "0.85rem" }}>
+                          <input
+                            value={editMediaTitle}
+                            onChange={(e) => setEditMediaTitle(e.target.value)}
+                            placeholder="Title"
+                            className="studio-input"
+                            required
+                          />
+                          <select
+                            value={editMediaKind}
+                            onChange={(e) => setEditMediaKind(e.target.value as MediaAsset["kind"])}
+                            className="studio-input"
+                          >
+                            <option value="video">Playable Video (MP4 / WebM / Embed)</option>
+                            <option value="photography">Photography</option>
+                            <option value="appearance">Appearance</option>
+                            <option value="interview">Interview</option>
+                            <option value="publication">Publication</option>
+                          </select>
+                        </div>
+
+                        <input
+                          value={editMediaUrl}
+                          onChange={(e) => setEditMediaUrl(e.target.value)}
+                          placeholder="Media URL"
+                          className="studio-input"
+                          required
+                        />
+
+                        <input
+                          value={editMediaCaption}
+                          onChange={(e) => setEditMediaCaption(e.target.value)}
+                          placeholder="Caption / context (optional)"
+                          className="studio-input"
+                        />
+
+                        <input
+                          value={editMediaExternalUrl}
+                          onChange={(e) => setEditMediaExternalUrl(e.target.value)}
+                          placeholder="External link / X post / live project URL (optional)"
+                          className="studio-input"
+                        />
+
+                        <label style={{ display: "inline-flex", alignItems: "center", gap: "0.5rem", fontSize: "0.84rem", cursor: "pointer", width: "fit-content" }}>
+                          <input
+                            type="checkbox"
+                            checked={editMediaPublished}
+                            onChange={(e) => setEditMediaPublished(e.target.checked)}
+                          />
+                          <span>Published (visible on /motion, /media &amp; homepage)</span>
+                        </label>
+
+                        <div style={{ display: "flex", flexWrap: "wrap", gap: "0.65rem", alignItems: "center" }}>
+                          <label className="btn-outline" style={{ padding: "0.48rem 0.85rem", cursor: "pointer", fontSize: "0.62rem" }}>
+                            {editMediaUploading ? "Uploading..." : "Replace File ↑"}
+                            <input
+                              type="file"
+                              accept="image/*,video/mp4,video/webm,video/quicktime"
+                              style={{ display: "none" }}
+                              disabled={editMediaUploading}
+                              onChange={async (e) => {
+                                const rawFile = e.target.files?.[0];
+                                if (!rawFile) return;
+                                const isVid = rawFile.type.startsWith("video/");
+                                setEditMediaKind(isVid ? "video" : "photography");
+                                setEditMediaUploading(true);
+                                try {
+                                  if (isSupabaseConfigured) {
+                                    const url = await uploadStorageFile(isVid ? "videos" : "images", rawFile);
+                                    setEditMediaUrl(url);
+                                    flash(`Uploaded replacement file ${rawFile.name}. Click Save Changes to apply.`);
+                                  } else {
+                                    setEditMediaUrl(URL.createObjectURL(rawFile));
+                                    flash(`Loaded replacement preview: ${rawFile.name}.`);
+                                  }
+                                } catch (err) {
+                                  flash(err instanceof Error ? err.message : "Upload failed.");
+                                } finally {
+                                  setEditMediaUploading(false);
+                                }
+                              }}
+                            />
+                          </label>
+                          <button type="submit" className="btn-primary" style={{ padding: "0.5rem 1rem" }}>
+                            Save Changes
+                          </button>
+                        </div>
+                      </form>
+                    ) : (
+                      <div style={{ padding: "1rem", display: "flex", flexDirection: "column", gap: "0.65rem", flex: 1 }}>
+                        <div>
+                          <p style={{ fontWeight: 600 }}>{item.title}</p>
+                          <p className="inst-label" style={{ color: "var(--muted)", marginTop: "0.25rem", fontSize: "0.62rem" }}>
+                            {resolved !== "image" ? "Motion / Playable Video" : item.kind}
+                            {!item.published ? " · HIDDEN" : ""}
+                          </p>
+                          {item.caption && (
+                            <p style={{ fontSize: "0.82rem", color: "var(--ink-soft)", marginTop: "0.35rem", lineHeight: 1.45 }}>
+                              {item.caption}
+                            </p>
+                          )}
+                        </div>
+                        <div style={{ display: "flex", flexWrap: "wrap", gap: "0.45rem", marginTop: "auto" }}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingMediaId(item.id);
+                              setEditMediaTitle(item.title);
+                              setEditMediaKind(item.kind);
+                              setEditMediaUrl(item.url);
+                              setEditMediaCaption(item.caption || "");
+                              setEditMediaExternalUrl(item.externalUrl || "");
+                              setEditMediaPublished(item.published !== false);
+                            }}
+                            className="btn-primary"
+                            style={{ padding: "0.35rem 0.7rem", fontSize: "0.6rem" }}
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              try {
+                                if (isSupabaseConfigured) {
+                                  await deleteMediaAsset(item.id);
+                                  await loadAll();
+                                } else {
+                                  setMedia((prev) => prev.filter((x) => x.id !== item.id));
+                                }
+                                flash(`Deleted "${item.title}".`);
+                              } catch (err) {
+                                flash(err instanceof Error ? err.message : "Delete failed.");
                               }
-                              flash(`Deleted "${item.title}".`);
-                            } catch (err) {
-                              flash(err instanceof Error ? err.message : "Delete failed.");
-                            }
-                          }}
-                          className="btn-outline"
-                          style={{ padding: "0.35rem 0.65rem", fontSize: "0.6rem" }}
-                        >
-                          Delete
-                        </button>
+                            }}
+                            className="btn-outline"
+                            style={{ padding: "0.35rem 0.65rem", fontSize: "0.6rem" }}
+                          >
+                            Delete
+                          </button>
+                        </div>
                       </div>
-                    </div>
+                    )}
                   </div>
                 );
               })}

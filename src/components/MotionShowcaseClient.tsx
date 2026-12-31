@@ -189,7 +189,7 @@ function LiveVideoTile({
               }}
             />
             <span className="inst-label" style={{ fontSize: "0.58rem", color: "var(--obsidian-muted)" }}>
-              {featured ? "Featured Reel" : "Motion Video"}
+              Motion Video
             </span>
           </div>
           <h3
@@ -316,8 +316,7 @@ export default function MotionShowcaseClient({
     );
   }
 
-  const ordered = [...videos].sort((a, b) => Number(b.featured) - Number(a.featured));
-  const list = compact ? ordered.slice(0, 4) : ordered;
+  const list = compact ? videos.slice(0, 4) : videos;
 
   // Smart balanced grid:
   // - 1 video  -> single full-width featured stage
