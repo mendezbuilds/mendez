@@ -269,7 +269,6 @@ export async function getMediaAssets(includeUnpublished = false): Promise<MediaA
     let query = supabase
       .from("media_assets")
       .select("*")
-      .order("featured", { ascending: false })
       .order("created_at", { ascending: false });
     if (!includeUnpublished) query = query.eq("published", true);
     const { data, error } = await query;
