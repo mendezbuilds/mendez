@@ -1261,13 +1261,13 @@ export default function StudioDashboardPage() {
                 <h1 className="section-display" style={{ marginTop: "0.5rem" }}>Media.</h1>
               </div>
               <div style={{ display: "flex", flexWrap: "wrap", gap: "0.65rem" }}>
-                <Link href="/motion" className="btn-outline">View /motion ↗</Link>
+                <Link href="/media?filter=video" className="btn-outline">View Motion Videos ↗</Link>
                 <Link href="/media" className="btn-outline">View /media ↗</Link>
               </div>
             </div>
             <p style={{ color: "var(--ink-soft)", maxWidth: "640px", marginBottom: "2rem", fontSize: "0.92rem" }}>
               Upload a motion video file (<strong>MP4 / WebM / MOV</strong>), or paste a direct
-              video / YouTube / Vimeo / Cloudflare Stream / Loom URL. Every video plays <strong>live</strong> on <code>/motion</code>, <code>/media</code>, and automatically in the homepage Motion Reel band.
+              video / YouTube / Vimeo / Cloudflare Stream / Loom URL. Every video plays <strong>live</strong> on <code>/media</code> and automatically in the homepage Motion Reel band.
             </p>
             <form
               onSubmit={async (e) => {
@@ -1287,7 +1287,7 @@ export default function StudioDashboardPage() {
                   if (isSupabaseConfigured) {
                     await upsertMediaAsset(asset);
                     await loadAll();
-                    flash(`Published "${asset.title}" live to /motion & /media.`);
+                    flash(`Published "${asset.title}" live to /media.`);
                   } else {
                     setMedia((prev) => [asset, ...prev]);
                     flash(`Preview added locally: "${asset.title}" (connect Supabase to persist).`);
@@ -1537,7 +1537,7 @@ export default function StudioDashboardPage() {
                             checked={editMediaPublished}
                             onChange={(e) => setEditMediaPublished(e.target.checked)}
                           />
-                          <span>Published (visible on /motion, /media &amp; homepage)</span>
+                          <span>Published (visible on /media &amp; homepage)</span>
                         </label>
 
                         <div style={{ display: "flex", flexWrap: "wrap", gap: "0.65rem", alignItems: "center" }}>

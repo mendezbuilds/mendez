@@ -772,8 +772,8 @@ export default async function HomePage() {
                     Motion &amp; Films.
                   </h2>
                 </div>
-                <Link href="/motion" className="btn-obs-primary">
-                  Open Screening Room →
+                <Link href="/media?filter=video" className="btn-obs-primary">
+                  View All Motion &amp; Media →
                 </Link>
               </div>
               <MotionShowcaseClient videos={motionVideos} compact />

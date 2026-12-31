@@ -1,24 +1,38 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { getEmbedUrl, resolveMediaKind } from "@/lib/media-utils";
 import type { MediaAsset } from "@/lib/types";
 
 const KINDS = [
   "all",
-  "photography",
   "video",
+  "photography",
   "appearance",
   "interview",
   "publication",
 ] as const;
 
+type KindFilter = (typeof KINDS)[number];
+
 export default function MediaGalleryClient({ assets }: { assets: MediaAsset[] }) {
-  const [filter, setFilter] = useState<(typeof KINDS)[number]>("all");
+  const searchParams = useSearchParams();
+  const initialParam = searchParams.get("filter");
+  const initialFilter: KindFilter =
+    initialParam && (KINDS as readonly string[]).includes(initialParam)
+      ? (initialParam as KindFilter)
+      : "all";
+
+  const [filter, setFilter] = useState<KindFilter>(initialFilter);
   const [active, setActive] = useState<MediaAsset | null>(null);
 
   const filtered =
-    filter === "all" ? assets : assets.filter((a) => a.kind === filter);
+    filter === "all"
+      ? assets
+      : filter === "video"
+      ? assets.filter((a) => a.kind === "video" || resolveMediaKind(a.url, a.kind) !== "image")
+      : assets.filter((a) => a.kind === filter);
 
   useEffect(() => {
     if (!active) return;
@@ -55,7 +69,7 @@ export default function MediaGalleryClient({ assets }: { assets: MediaAsset[] })
               className={on ? "btn-primary" : "btn-outline"}
               style={{ padding: "0.45rem 0.9rem", fontSize: "0.68rem" }}
             >
-              {k === "all" ? `All (${assets.length})` : k}
+              {k === "all" ? `All (${assets.length})` : k === "video" ? "Motion & Video" : k}
             </button>
           );
         })}
@@ -80,7 +94,7 @@ export default function MediaGalleryClient({ assets }: { assets: MediaAsset[] })
           {filtered.map((asset, idx) => {
             const mediaKind = resolveMediaKind(asset.url, asset.kind);
             const embedUrl = mediaKind === "embed" ? getEmbedUrl(asset.url) : null;
-            const spanFull = idx === 0 && filter === "all";
+            const spanFull = idx === 0 && filter === "all" && filtered.length % 2 === 1;
 
             return (
               <figure
